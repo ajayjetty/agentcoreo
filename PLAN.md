@@ -3,6 +3,13 @@
 Written from scratch. Row-bot (Apache 2.0) was read to learn what it does; no code is copied.
 Study copy: `~/Desktop/Claude Projects/RowBot-study/row-bot` at commit b5259ba (2026-11-27), read only.
 
+## V1 build note (2026-11-27)
+
+V1 is built. The Mac it was built on has Python 3.9.6 and nothing else installed, and no installs were
+allowed, so V1 uses only the Python standard library: `http.server` instead of FastAPI, server-sent
+events instead of WebSocket, `unittest` instead of pytest, and a plain JavaScript page with no build
+step instead of React + Vite. Scope is unchanged. Zero runtime dependencies.
+
 ## 1. What row-bot is, measured
 
 Local-first desktop AI assistant: chat, memory as a knowledge graph, tools (files, browser,

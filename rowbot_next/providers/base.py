@@ -1,0 +1,59 @@
+"""The one provider interface every model adapter implements.
+
+Messages use one internal shape:
+  {"role": "user", "content": str}
+  {"role": "assistant", "content": str, "tool_calls": [{"id", "name", "arguments": dict}]}
+  {"role": "tool", "tool_call_id": str, "content": str}
+
+A provider streams events:
+  {"type": "text", "text": str}
+  {"type": "tool_call", "id": str, "name": str, "arguments": dict}
+"""
+from __future__ import annotations
+
+import json
+import urllib.request
+from typing import Any, Dict, Iterator, List
+
+
+class ProviderError(Exception):
+    """The model service answered with an error or could not be reached."""
+
+
+class Provider:
+    name = "base"
+
+    def stream(self, system: str, messages: List[Dict[str, Any]], tools: List[Dict[str, Any]]) -> Iterator[Dict[str, Any]]:
+        raise NotImplementedError
+
+
+def post_lines(url: str, body: Dict[str, Any], headers: Dict[str, str], timeout: float = 300) -> Iterator[str]:
+    """POST JSON and yield the response body line by line as it arrives."""
+    data = json.dumps(body).encode("utf-8")
+    req = urllib.request.Request(url, data=data, method="POST")
+    req.add_header("Content-Type", "application/json")
+    for k, v in headers.items():
+        req.add_header(k, v)
+    try:
+        resp = urllib.request.urlopen(req, timeout=timeout)
+    except urllib.error.HTTPError as e:
+        detail = e.read().decode("utf-8", "replace")[:2000]
+        raise ProviderError("HTTP %s from %s: %s" % (e.code, url, detail)) from None
+    except urllib.error.URLError as e:
+        raise ProviderError("Could not reach %s: %s" % (url, e.reason)) from None
+    with resp:
+        for raw in resp:
+            yield raw.decode("utf-8", "replace").rstrip("\r\n")
+
+
+def sse_data(lines: Iterator[str]) -> Iterator[str]:
+    """Yield the data payload of each server-sent event."""
+    buf: List[str] = []
+    for line in lines:
+        if line.startswith("data:"):
+            buf.append(line[5:].lstrip(" "))
+        elif line == "" and buf:
+            yield "\n".join(buf)
+            buf = []
+    if buf:
+        yield "\n".join(buf)

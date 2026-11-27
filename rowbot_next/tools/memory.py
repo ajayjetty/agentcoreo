@@ -1,0 +1,51 @@
+"""Typed facts the model saves and reads back. The model decides what a fact is; SQL stores it."""
+from __future__ import annotations
+
+import json
+
+from .base import READS, Tool, ToolError, schema
+
+
+def _remember(args, ctx):
+    entity = (args.get("entity") or "").strip()
+    attribute = (args.get("attribute") or "").strip()
+    if not entity or not attribute:
+        raise ToolError("Both entity and attribute are required.")
+    text, number = args.get("value_text"), args.get("value_number")
+    if text is None and number is None:
+        raise ToolError("Give value_text, value_number, or both.")
+    ctx.store.remember(entity, attribute, text, number, args.get("unit"), ctx.conversation_id)
+    return "Saved: %s / %s." % (entity, attribute)
+
+
+def _recall(args, ctx):
+    facts = ctx.store.recall(args.get("entity"), args.get("attribute"))
+    if not facts:
+        return "No facts on file for that."
+    keep = ("entity", "attribute", "value_text", "value_number", "unit")
+    return json.dumps([{k: f[k] for k in keep if f[k] is not None} for f in facts], indent=1)
+
+
+REMEMBER = Tool(
+    name="remember",
+    description=(
+        "Save a fact the user told you, as entity, attribute and a typed value. Saving the same entity and "
+        "attribute again replaces the old value. Example: entity 'user', attribute 'home city', value_text 'Austin'."
+    ),
+    parameters=schema(
+        {"entity": {"type": "string"}, "attribute": {"type": "string"},
+         "value_text": {"type": "string"}, "value_number": {"type": "number"},
+         "unit": {"type": "string", "description": "Unit for value_number, for example 'USD' or 'km'."}},
+        ["entity", "attribute"],
+    ),
+    kind=READS,  # writes only to the assistant's own memory, which the user can view
+    run=_remember,
+)
+
+RECALL = Tool(
+    name="recall",
+    description="Look up saved facts. Leave both fields empty to list everything on file.",
+    parameters=schema({"entity": {"type": "string"}, "attribute": {"type": "string"}}, []),
+    kind=READS,
+    run=_recall,
+)

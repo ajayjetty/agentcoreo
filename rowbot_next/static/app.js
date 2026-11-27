@@ -1,0 +1,269 @@
+import { readSse } from "./sse.js";
+
+const $ = (id) => document.getElementById(id);
+const state = { current: null, streamingEl: null, running: false };
+
+const TOOL_LABELS = {
+  read_file: "Read a file", write_file: "Write a file", web_search: "Searched the web",
+  fetch_page: "Read a web page", run_shell: "Ran a command", remember: "Saved to memory", recall: "Checked memory",
+};
+const ASK_LABELS = { write_file: "RowBot wants to write this file", run_shell: "RowBot wants to run this command" };
+
+async function api(method, path, body) {
+  const res = await fetch(path, {
+    method,
+    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ error: res.statusText }));
+    throw new Error(err.error || res.statusText);
+  }
+  return res;
+}
+const getJson = async (path) => (await api("GET", path)).json();
+
+function showError(message) {
+  $("error").textContent = message || "";
+  $("error").hidden = !message;
+}
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function scrollDown() { $("messages").scrollTop = $("messages").scrollHeight; }
+
+// conversations -----------------------------------------------------------
+async function loadConversations() {
+  const list = await getJson("/api/conversations");
+  const nav = $("conversations");
+  nav.replaceChildren();
+  for (const c of list) {
+    const a = el("a", c.id === state.current ? "active" : "", c.title);
+    a.href = "#" + c.id;
+    nav.append(a);
+  }
+  return list;
+}
+
+async function openConversation(id) {
+  state.current = id;
+  showError("");
+  const conv = await getJson("/api/conversations/" + id);
+  $("chat-title").textContent = conv.title;
+  const box = $("messages");
+  box.replaceChildren();
+  const toolNames = {};
+  for (const m of conv.messages) renderMessage(m, toolNames);
+  for (const a of conv.approvals) renderApproval(a);
+  setRunning(conv.running);
+  await loadConversations();
+  scrollDown();
+}
+
+function renderMessage(m, toolNames) {
+  const box = $("messages");
+  if (m.role === "user") {
+    const node = el("div", "msg user", m.content);
+    const actions = el("div", "actions");
+    const edit = el("button", "link", "Edit and resend");
+    edit.type = "button";
+    edit.onclick = () => editAndResend(m);
+    actions.append(edit);
+    node.append(actions);
+    box.append(node);
+  } else if (m.role === "assistant") {
+    if (m.content) {
+      const node = el("div", "msg assistant", m.content);
+      const actions = el("div", "actions");
+      const fork = el("button", "link", "Fork from here");
+      fork.type = "button";
+      fork.onclick = () => forkAt(m);
+      actions.append(fork);
+      node.append(actions);
+      box.append(node);
+    }
+    for (const c of m.tool_calls || []) toolNames[c.id] = c;
+  } else if (m.role === "tool") {
+    const call = toolNames[m.tool_call_id] || { name: "tool", arguments: {} };
+    const d = el("details", "tool");
+    d.append(el("summary", "", TOOL_LABELS[call.name] || call.name));
+    d.append(el("pre", "", describeArgs(call) + "\n\n" + m.content));
+    box.append(d);
+  }
+}
+
+function describeArgs(call) {
+  const a = call.arguments || {};
+  if (call.name === "run_shell") return "$ " + a.command;
+  if (call.name === "write_file") return a.path + "\n\n" + a.content;
+  return Object.entries(a).map(([k, v]) => k + ": " + v).join("\n");
+}
+
+function renderApproval(a) {
+  const card = el("div", "approval");
+  card.dataset.id = a.id;
+  card.append(el("strong", "", ASK_LABELS[a.tool] || "RowBot wants to use " + a.tool));
+  card.append(el("pre", "", describeArgs({ name: a.tool, arguments: a.arguments })));
+  const row = el("div", "row");
+  const yes = el("button", "primary", "Yes, do it");
+  const no = el("button", "", "No");
+  yes.type = no.type = "button";
+  const answer = async (approved) => {
+    yes.disabled = no.disabled = true;
+    try {
+      await api("POST", "/api/approvals/" + a.id, { approved });
+      row.replaceWith(el("span", "muted", approved ? "You said yes." : "You said no."));
+    } catch (e) { showError(e.message); }
+  };
+  yes.onclick = () => answer(true);
+  no.onclick = () => answer(false);
+  row.append(yes, no);
+  card.append(row);
+  $("messages").append(card);
+  scrollDown();
+}
+
+// sending -----------------------------------------------------------------
+function setRunning(on) {
+  state.running = on;
+  $("send").hidden = on;
+  $("stop").hidden = !on;
+}
+
+async function send(text) {
+  if (!text.trim() || state.running) return;
+  showError("");
+  if (!state.current) {
+    const c = await (await api("POST", "/api/conversations", {})).json();
+    state.current = c.id;
+    history.replaceState(null, "", "#" + c.id);
+  }
+  const id = state.current;
+  const toolNames = {};
+  setRunning(true);
+  try {
+    const res = await api("POST", "/api/conversations/" + id + "/messages", { text });
+    await readSse(res, (kind, data) => {
+      if (state.current !== id) return;
+      if (kind === "text") {
+        if (!state.streamingEl) {
+          state.streamingEl = el("div", "msg assistant", "");
+          $("messages").append(state.streamingEl);
+        }
+        state.streamingEl.textContent += data.text;
+        scrollDown();
+      } else if (kind === "message") {
+        if (state.streamingEl) { state.streamingEl.remove(); state.streamingEl = null; }
+        renderMessage(data, toolNames);
+        scrollDown();
+      } else if (kind === "approval") {
+        renderApproval(data);
+      } else if (kind === "error") {
+        showError(data.message);
+      } else if (kind === "stopped") {
+        $("messages").append(el("div", "muted", "Stopped."));
+      }
+    });
+  } catch (e) {
+    showError(e.message);
+  } finally {
+    state.streamingEl = null;
+    setRunning(false);
+    const list = await loadConversations();
+    const conv = list.find((c) => c.id === id);
+    if (conv && state.current === id) $("chat-title").textContent = conv.title;
+  }
+}
+
+async function forkAt(m) {
+  const c = await (await api("POST", "/api/conversations/" + state.current + "/fork", { message_id: m.id, include_message: true })).json();
+  location.hash = c.id;
+}
+
+async function editAndResend(m) {
+  const text = prompt("Edit your message. It is sent in a copy of this chat; the original stays as it is.", m.content);
+  if (text === null || !text.trim()) return;
+  const c = await (await api("POST", "/api/conversations/" + state.current + "/fork", { message_id: m.id, include_message: false })).json();
+  location.hash = c.id;
+  await openConversation(c.id);
+  await send(text);
+}
+
+// settings and memory -------------------------------------------------------
+async function loadSettings() {
+  const s = await getJson("/api/settings");
+  $("s-provider").value = s.settings.provider;
+  $("s-model").value = s.settings.model;
+  $("s-base").value = s.settings.base_url;
+  $("s-key").value = "";
+  const saved = Object.entries(s.keys_saved).filter(([, v]) => v).map(([k]) => k);
+  $("s-key-state").textContent = saved.length ? "Keys saved for: " + saved.join(", ") : "No keys saved.";
+  $("s-workspace").textContent = "Workspace folder: " + s.workspace;
+  $("model-label").textContent = s.settings.provider === "fake" ? "test mode" : s.settings.provider + " " + s.settings.model;
+}
+
+async function saveSettings() {
+  const body = { provider: $("s-provider").value, model: $("s-model").value.trim(), base_url: $("s-base").value.trim() };
+  if ($("s-key").value) body.api_key = $("s-key").value;
+  try { await api("PUT", "/api/settings", body); await loadSettings(); }
+  catch (e) { showError(e.message); }
+}
+
+async function showMemory() {
+  const facts = await getJson("/api/facts");
+  const box = $("facts");
+  box.replaceChildren();
+  if (!facts.length) { box.append(el("p", "muted", "Nothing saved yet.")); }
+  else {
+    const table = el("table");
+    for (const f of facts) {
+      const tr = el("tr");
+      const value = [f.value_text, f.value_number === null ? null : String(f.value_number), f.unit].filter(Boolean).join(" ");
+      tr.append(el("td", "", f.entity), el("td", "", f.attribute), el("td", "", value));
+      table.append(tr);
+    }
+    box.append(table);
+  }
+  $("memory").showModal();
+}
+
+// wiring --------------------------------------------------------------------
+$("composer").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const text = $("input").value;
+  $("input").value = "";
+  send(text);
+});
+$("input").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); }
+});
+$("stop").onclick = () => state.current && api("POST", "/api/conversations/" + state.current + "/stop", {});
+$("new-chat").onclick = () => {
+  state.current = null;
+  history.replaceState(null, "", "#");
+  $("messages").replaceChildren();
+  $("chat-title").textContent = "New chat";
+  loadConversations();
+  $("input").focus();
+};
+$("open-settings").onclick = async () => { await loadSettings(); $("settings").showModal(); };
+$("settings-form").addEventListener("submit", (e) => { if (e.submitter && e.submitter.value === "save") saveSettings(); });
+$("open-memory").onclick = showMemory;
+window.addEventListener("hashchange", () => {
+  const id = location.hash.slice(1);
+  if (id && id !== state.current) openConversation(id).catch((e) => showError(e.message));
+});
+
+(async () => {
+  try {
+    await loadSettings();
+    await loadConversations();
+    const id = location.hash.slice(1);
+    if (id) await openConversation(id);
+  } catch (e) { showError(e.message); }
+})();

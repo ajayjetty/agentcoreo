@@ -1,0 +1,101 @@
+# RowBot-Next
+
+A personal AI assistant that runs on your own computer. You chat with it in your browser. It can read
+and write files in one folder you choose, search the web, read web pages, run commands, and remember
+facts you tell it. Anything that changes something (writing a file, running a command) is shown to you
+first, and only runs when you click Yes.
+
+It needs nothing but Python 3.9 or newer. No packages to install.
+
+## Start it
+
+1. Get the code:
+   ```bash
+   git clone https://github.com/ajayjetty/rowbot-next.git
+   ```
+2. Pick a folder RowBot may work in, for example a new empty one:
+   ```bash
+   mkdir -p ~/rowbot-workspace
+   ```
+3. Start it from inside the code folder:
+   ```bash
+   cd rowbot-next && python3 -m rowbot_next --workspace ~/rowbot-workspace
+   ```
+   Your browser opens at http://127.0.0.1:8765/. Press Ctrl+C in the terminal to stop it.
+
+It starts in **test mode**: no model, it repeats what you type. That proves the app works before you
+connect a model.
+
+Options: `--port 9000` to use another port, `--data ~/somewhere` to keep conversations elsewhere
+(default `~/.rowbot-next`), `--no-browser` to not open a window.
+
+## Connect a model
+
+Click **Settings** and pick one:
+
+| Service | Model name example | Base URL | Key |
+|---|---|---|---|
+| Anthropic API | `claude-sonnet-4-5` | leave empty | your Anthropic API key |
+| OpenAI-compatible | `gpt-4o` or an OpenRouter model id | `https://api.openai.com/v1`, `https://openrouter.ai/api/v1`, or LM Studio `http://127.0.0.1:1234/v1` | your key (empty for LM Studio) |
+| Ollama | `llama3.1` (a model that supports tools) | leave empty for `http://127.0.0.1:11434` | none |
+
+Keys are saved in the macOS keychain, never in the app's database. On Linux or Windows set
+`ROWBOT_ANTHROPIC_API_KEY` or `ROWBOT_OPENAI_API_KEY` in the terminal before starting.
+Paid services bill you for every message.
+
+## What it can do
+
+| Tool | Asks first? |
+|---|---|
+| Read a file or list a folder in the workspace | No |
+| Write a file in the workspace | Yes |
+| Run a shell command in the workspace | Yes, shows the exact command |
+| Search the web (DuckDuckGo) | No |
+| Read a web page | No |
+| Remember a fact / look up facts | No; see them under **Memory** |
+
+File tools refuse any path outside the workspace, including through symlinks. Shell commands start in
+the workspace but run with your user's rights, which is why each one waits for your yes. A command is
+stopped after 5 minutes.
+
+You can also **Stop** a reply, **Fork from here** on any answer, and **Edit and resend** a message
+(both make a copy; the original chat is kept).
+
+## Safety
+
+- The server only listens on 127.0.0.1 and refuses requests whose Host or Origin is another site.
+- Every tool run is logged in the database with its inputs, result, and your yes or no.
+- Closing the window or pressing Stop counts as no for anything still waiting.
+
+## Where things are kept
+
+`~/.rowbot-next/rowbot.sqlite3`: conversations, messages, facts, tool log, settings. A fact saved
+again with the same name replaces the old value, and the old row is kept, marked as replaced.
+
+## Run the tests
+
+```bash
+python3 -m unittest discover -s tests -t .
+```
+
+```bash
+node --test tests/js/sse.test.mjs
+```
+
+The tests use a fake model, so they make no paid calls and need no network.
+
+## Layout
+
+```
+rowbot_next/
+  __main__.py      starts the server
+  server.py        HTTP API and streamed replies
+  loop.py          the agent loop
+  approval.py      the yes or no gate
+  store.py         SQLite
+  keys.py          API keys (env var or keychain)
+  providers/       anthropic, openai_compat, ollama, fake
+  tools/           files, web, shell, memory
+  static/          the web page (no build step)
+tests/
+```

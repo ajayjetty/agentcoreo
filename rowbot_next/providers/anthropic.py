@@ -1,0 +1,70 @@
+"""Anthropic Messages API adapter (streaming)."""
+from __future__ import annotations
+
+import json
+from typing import Any, Dict, Iterator, List
+
+from .base import Provider, ProviderError, post_lines, sse_data
+
+
+def to_anthropic(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    out: List[Dict[str, Any]] = []
+    for m in messages:
+        if m["role"] == "user":
+            out.append({"role": "user", "content": [{"type": "text", "text": m["content"]}]})
+        elif m["role"] == "assistant":
+            blocks: List[Dict[str, Any]] = []
+            if m.get("content"):
+                blocks.append({"type": "text", "text": m["content"]})
+            for c in m.get("tool_calls") or []:
+                blocks.append({"type": "tool_use", "id": c["id"], "name": c["name"], "input": c["arguments"]})
+            out.append({"role": "assistant", "content": blocks or [{"type": "text", "text": ""}]})
+        elif m["role"] == "tool":
+            block = {"type": "tool_result", "tool_use_id": m["tool_call_id"], "content": m["content"]}
+            # Consecutive tool results belong in one user turn.
+            if out and out[-1]["role"] == "user" and out[-1]["content"] and out[-1]["content"][0]["type"] == "tool_result":
+                out[-1]["content"].append(block)
+            else:
+                out.append({"role": "user", "content": [block]})
+    return out
+
+
+def parse_anthropic_stream(payloads: Iterator[str]) -> Iterator[Dict[str, Any]]:
+    tool: Dict[str, Any] = {}
+    for payload in payloads:
+        ev = json.loads(payload)
+        kind = ev.get("type")
+        if kind == "content_block_start" and ev["content_block"]["type"] == "tool_use":
+            tool = {"id": ev["content_block"]["id"], "name": ev["content_block"]["name"], "json": ""}
+        elif kind == "content_block_delta":
+            d = ev["delta"]
+            if d["type"] == "text_delta":
+                yield {"type": "text", "text": d["text"]}
+            elif d["type"] == "input_json_delta" and tool:
+                tool["json"] += d["partial_json"]
+        elif kind == "content_block_stop" and tool:
+            yield {"type": "tool_call", "id": tool["id"], "name": tool["name"],
+                   "arguments": json.loads(tool["json"] or "{}")}
+            tool = {}
+        elif kind == "error":
+            raise ProviderError(ev.get("error", {}).get("message", "model error"))
+
+
+class AnthropicProvider(Provider):
+    name = "anthropic"
+
+    def __init__(self, api_key: str, model: str, base_url: str = "https://api.anthropic.com", max_tokens: int = 8192):
+        self.api_key, self.model, self.base_url, self.max_tokens = api_key, model, base_url.rstrip("/"), max_tokens
+
+    def stream(self, system, messages, tools):
+        body = {
+            "model": self.model,
+            "max_tokens": self.max_tokens,
+            "system": system,
+            "stream": True,
+            "messages": to_anthropic(messages),
+            "tools": [{"name": t["name"], "description": t["description"], "input_schema": t["parameters"]} for t in tools],
+        }
+        headers = {"x-api-key": self.api_key, "anthropic-version": "2023-06-01"}
+        lines = post_lines(self.base_url + "/v1/messages", body, headers)
+        return parse_anthropic_stream(sse_data(lines))

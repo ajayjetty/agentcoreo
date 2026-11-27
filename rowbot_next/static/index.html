@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RowBot-Next</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside id="sidebar">
+    <button id="new-chat" class="primary">New chat</button>
+    <nav id="conversations" aria-label="Conversations"></nav>
+    <div class="side-foot">
+      <button id="open-memory">Memory</button>
+      <button id="open-settings">Settings</button>
+    </div>
+  </aside>
+  <main>
+    <header id="chat-head"><h1 id="chat-title">RowBot-Next</h1><span id="model-label"></span></header>
+    <section id="messages" aria-live="polite"></section>
+    <div id="error" role="alert" hidden></div>
+    <form id="composer">
+      <textarea id="input" rows="2" placeholder="Ask RowBot. Enter sends, Shift+Enter adds a line."></textarea>
+      <button id="send" class="primary" type="submit">Send</button>
+      <button id="stop" type="button" hidden>Stop</button>
+    </form>
+  </main>
+
+  <dialog id="settings">
+    <form id="settings-form" method="dialog">
+      <h2>Settings</h2>
+      <label>Model service
+        <select id="s-provider">
+          <option value="fake">Test mode (no model, echoes you)</option>
+          <option value="anthropic">Anthropic API</option>
+          <option value="openai_compat">OpenAI-compatible (OpenAI, OpenRouter, LM Studio, vLLM)</option>
+          <option value="ollama">Ollama on this computer</option>
+        </select>
+      </label>
+      <label>Model name <input id="s-model" placeholder="for example claude-sonnet-4-5 or llama3.1"></label>
+      <label>Base URL <input id="s-base" placeholder="leave empty for the usual address"></label>
+      <label>API key <input id="s-key" type="password" autocomplete="off" placeholder="saved in the macOS keychain"></label>
+      <p id="s-key-state" class="muted"></p>
+      <p id="s-workspace" class="muted"></p>
+      <div class="row"><button value="cancel">Close</button><button id="s-save" class="primary" value="save">Save</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="memory">
+    <h2>What RowBot remembers</h2>
+    <div id="facts"></div>
+    <form method="dialog" class="row"><button>Close</button></form>
+  </dialog>
+</body>
+</html>

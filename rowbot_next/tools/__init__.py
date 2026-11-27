@@ -1,0 +1,19 @@
+"""The V1 tool set."""
+from __future__ import annotations
+
+from typing import Dict
+
+from .base import CHANGES, READS, Tool, ToolContext, ToolError
+from .files import READ_FILE, WRITE_FILE
+from .memory import RECALL, REMEMBER
+from .shell import RUN_SHELL
+from .web import FETCH_PAGE, WEB_SEARCH
+
+ALL_TOOLS = [READ_FILE, WRITE_FILE, WEB_SEARCH, FETCH_PAGE, RUN_SHELL, REMEMBER, RECALL]
+
+
+def tool_map() -> Dict[str, Tool]:
+    return {t.name: t for t in ALL_TOOLS}
+
+
+__all__ = ["ALL_TOOLS", "tool_map", "Tool", "ToolContext", "ToolError", "READS", "CHANGES"]

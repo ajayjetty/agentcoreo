@@ -1,0 +1,252 @@
+"""SQLite storage: conversations, messages, typed facts, tool runs, settings."""
+from __future__ import annotations
+
+import json
+import sqlite3
+import threading
+import time
+import uuid
+from typing import Any, Dict, List, Optional
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS conversations (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    updated_at REAL NOT NULL,
+    forked_from TEXT
+);
+CREATE TABLE IF NOT EXISTS messages (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversations(id),
+    seq INTEGER NOT NULL,
+    role TEXT NOT NULL CHECK (role IN ('user', 'assistant', 'tool')),
+    content TEXT NOT NULL,
+    tool_calls TEXT,
+    tool_call_id TEXT,
+    created_at REAL NOT NULL
+);
+CREATE INDEX IF NOT EXISTS messages_by_conversation ON messages(conversation_id, seq);
+CREATE TABLE IF NOT EXISTS facts (
+    id TEXT PRIMARY KEY,
+    entity TEXT NOT NULL,
+    attribute TEXT NOT NULL,
+    value_text TEXT,
+    value_number REAL,
+    unit TEXT,
+    source_conversation_id TEXT,
+    created_at REAL NOT NULL,
+    replaced_by TEXT
+);
+CREATE INDEX IF NOT EXISTS facts_current ON facts(entity, attribute) WHERE replaced_by IS NULL;
+CREATE TABLE IF NOT EXISTS tool_runs (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL,
+    tool TEXT NOT NULL,
+    arguments TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('reads', 'changes')),
+    decision TEXT NOT NULL CHECK (decision IN ('not_needed', 'approved', 'denied')),
+    ok INTEGER NOT NULL,
+    result TEXT NOT NULL,
+    created_at REAL NOT NULL
+);
+CREATE TABLE IF NOT EXISTS settings (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+"""
+
+
+def _id() -> str:
+    return uuid.uuid4().hex
+
+
+class Store:
+    """Thread-safe wrapper around one SQLite file."""
+
+    def __init__(self, path: str) -> None:
+        self._db = sqlite3.connect(path, check_same_thread=False)
+        self._db.row_factory = sqlite3.Row
+        self._lock = threading.Lock()
+        with self._lock:
+            self._db.execute("PRAGMA foreign_keys = ON")
+            self._db.executescript(SCHEMA)
+            self._db.commit()
+
+    def close(self) -> None:
+        with self._lock:
+            self._db.close()
+
+    # conversations -------------------------------------------------------
+    def create_conversation(self, title: str = "New chat", forked_from: Optional[str] = None) -> Dict[str, Any]:
+        now = time.time()
+        row = {"id": _id(), "title": title, "created_at": now, "updated_at": now, "forked_from": forked_from}
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO conversations VALUES (:id, :title, :created_at, :updated_at, :forked_from)", row
+            )
+            self._db.commit()
+        return row
+
+    def list_conversations(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM conversations ORDER BY updated_at DESC").fetchall()
+        return [dict(r) for r in rows]
+
+    def get_conversation(self, conversation_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._db.execute("SELECT * FROM conversations WHERE id = ?", (conversation_id,)).fetchone()
+        return dict(row) if row else None
+
+    def rename_conversation(self, conversation_id: str, title: str) -> None:
+        with self._lock:
+            self._db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title, conversation_id))
+            self._db.commit()
+
+    # messages ------------------------------------------------------------
+    def add_message(
+        self,
+        conversation_id: str,
+        role: str,
+        content: str,
+        tool_calls: Optional[List[Dict[str, Any]]] = None,
+        tool_call_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        now = time.time()
+        with self._lock:
+            seq = self._db.execute(
+                "SELECT COALESCE(MAX(seq), 0) + 1 FROM messages WHERE conversation_id = ?", (conversation_id,)
+            ).fetchone()[0]
+            row = {
+                "id": _id(),
+                "conversation_id": conversation_id,
+                "seq": seq,
+                "role": role,
+                "content": content,
+                "tool_calls": json.dumps(tool_calls) if tool_calls else None,
+                "tool_call_id": tool_call_id,
+                "created_at": now,
+            }
+            self._db.execute(
+                "INSERT INTO messages VALUES (:id, :conversation_id, :seq, :role, :content, :tool_calls,"
+                " :tool_call_id, :created_at)",
+                row,
+            )
+            self._db.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (now, conversation_id))
+            self._db.commit()
+        return self._decode(row)
+
+    def messages(self, conversation_id: str) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT * FROM messages WHERE conversation_id = ? ORDER BY seq", (conversation_id,)
+            ).fetchall()
+        return [self._decode(dict(r)) for r in rows]
+
+    @staticmethod
+    def _decode(row: Dict[str, Any]) -> Dict[str, Any]:
+        out = dict(row)
+        out["tool_calls"] = json.loads(row["tool_calls"]) if row.get("tool_calls") else []
+        return out
+
+    def fork(self, conversation_id: str, up_to_message_id: str, include_message: bool = True) -> Dict[str, Any]:
+        """Copy a conversation into a new one, ending at the given message.
+
+        With include_message False the copy stops just before it, which is how an edit
+        and resend works: the edited text is sent as a new message in the copy.
+        The original conversation is never changed.
+        """
+        source = self.get_conversation(conversation_id)
+        if source is None:
+            raise KeyError(conversation_id)
+        history = self.messages(conversation_id)
+        cut = next((i for i, m in enumerate(history) if m["id"] == up_to_message_id), None)
+        if cut is None:
+            raise KeyError(up_to_message_id)
+        end = cut + 1 if include_message else cut
+        new = self.create_conversation(title=source["title"] + " (fork)", forked_from=conversation_id)
+        for m in history[:end]:
+            self.add_message(new["id"], m["role"], m["content"], m["tool_calls"] or None, m["tool_call_id"])
+        return new
+
+    # facts ---------------------------------------------------------------
+    def remember(
+        self,
+        entity: str,
+        attribute: str,
+        value_text: Optional[str] = None,
+        value_number: Optional[float] = None,
+        unit: Optional[str] = None,
+        source_conversation_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Store a fact. An older fact with the same entity and attribute is marked replaced, never deleted."""
+        row = {
+            "id": _id(),
+            "entity": entity,
+            "attribute": attribute,
+            "value_text": value_text,
+            "value_number": value_number,
+            "unit": unit,
+            "source_conversation_id": source_conversation_id,
+            "created_at": time.time(),
+            "replaced_by": None,
+        }
+        with self._lock:
+            self._db.execute(
+                "UPDATE facts SET replaced_by = ? WHERE entity = ? AND attribute = ? AND replaced_by IS NULL",
+                (row["id"], entity, attribute),
+            )
+            self._db.execute(
+                "INSERT INTO facts VALUES (:id, :entity, :attribute, :value_text, :value_number, :unit,"
+                " :source_conversation_id, :created_at, :replaced_by)",
+                row,
+            )
+            self._db.commit()
+        return row
+
+    def recall(self, entity: Optional[str] = None, attribute: Optional[str] = None) -> List[Dict[str, Any]]:
+        sql = "SELECT * FROM facts WHERE replaced_by IS NULL"
+        args: List[Any] = []
+        if entity:
+            sql += " AND entity = ? COLLATE NOCASE"
+            args.append(entity)
+        if attribute:
+            sql += " AND attribute = ? COLLATE NOCASE"
+            args.append(attribute)
+        sql += " ORDER BY entity, attribute"
+        with self._lock:
+            rows = self._db.execute(sql, args).fetchall()
+        return [dict(r) for r in rows]
+
+    # tool runs -----------------------------------------------------------
+    def log_tool_run(
+        self, conversation_id: str, tool: str, arguments: Dict[str, Any], kind: str, decision: str, ok: bool, result: str
+    ) -> None:
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO tool_runs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (_id(), conversation_id, tool, json.dumps(arguments), kind, decision, int(ok), result, time.time()),
+            )
+            self._db.commit()
+
+    def tool_runs(self, conversation_id: str) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT * FROM tool_runs WHERE conversation_id = ? ORDER BY created_at", (conversation_id,)
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    # settings ------------------------------------------------------------
+    def get_settings(self) -> Dict[str, str]:
+        with self._lock:
+            rows = self._db.execute("SELECT key, value FROM settings").fetchall()
+        return {r["key"]: r["value"] for r in rows}
+
+    def set_settings(self, values: Dict[str, str]) -> None:
+        with self._lock:
+            for k, v in values.items():
+                self._db.execute(
+                    "INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    (k, str(v)),
+                )
+            self._db.commit()

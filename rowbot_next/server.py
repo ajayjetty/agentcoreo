@@ -1,0 +1,275 @@
+"""Local HTTP server: the web UI, a small JSON API, and a streamed reply per message (server-sent events)."""
+from __future__ import annotations
+
+import json
+import mimetypes
+import os
+import queue
+import re
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any, Callable, Dict, Optional, Tuple
+from urllib.parse import urlparse
+
+from . import keys
+from .approval import ApprovalGate
+from .loop import Agent
+from .providers import PROVIDERS, Provider, ProviderError, build_provider
+from .store import Store
+from .tools import tool_map
+
+STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+SETTING_FIELDS = ("provider", "model", "base_url")
+ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
+
+
+class App:
+    """Everything the request handler needs, in one place."""
+
+    def __init__(self, store: Store, workspace: str,
+                 provider_factory: Optional[Callable[[Dict[str, str]], Provider]] = None,
+                 key_store: Any = keys) -> None:
+        self.store = store
+        self.workspace = os.path.realpath(workspace)
+        self.gate = ApprovalGate()
+        self.agent = Agent(store, self.gate, tool_map(), self.workspace)
+        self.keys = key_store
+        self.provider_factory = provider_factory or (lambda s: build_provider(s, self.keys.get_key))
+        self.running: Dict[str, threading.Event] = {}
+        self.lock = threading.Lock()
+
+
+# Route table: (method, pattern) -> handler name. Ids are hex.
+ROUTES = [
+    ("GET", r"/api/conversations", "list_conversations"),
+    ("POST", r"/api/conversations", "create_conversation"),
+    ("GET", r"/api/conversations/([0-9a-f]+)", "get_conversation"),
+    ("PATCH", r"/api/conversations/([0-9a-f]+)", "rename_conversation"),
+    ("POST", r"/api/conversations/([0-9a-f]+)/messages", "send_message"),
+    ("POST", r"/api/conversations/([0-9a-f]+)/stop", "stop"),
+    ("POST", r"/api/conversations/([0-9a-f]+)/fork", "fork"),
+    ("GET", r"/api/approvals", "list_approvals"),
+    ("POST", r"/api/approvals/([0-9a-f]+)", "answer_approval"),
+    ("GET", r"/api/settings", "get_settings"),
+    ("PUT", r"/api/settings", "put_settings"),
+    ("GET", r"/api/facts", "list_facts"),
+]
+
+
+class HttpError(Exception):
+    def __init__(self, status: int, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+
+
+def make_handler(app: App):
+    class Handler(BaseHTTPRequestHandler):
+        server_version = "RowBotNext"
+        protocol_version = "HTTP/1.1"
+
+        def log_message(self, fmt, *args):  # quiet by default; errors still reach the UI
+            pass
+
+        # plumbing ---------------------------------------------------------
+        def _guard(self) -> None:
+            host = (self.headers.get("Host") or "").rsplit(":", 1)[0].strip("[]")
+            if host not in ALLOWED_HOSTS:
+                raise HttpError(403, "This server only answers on 127.0.0.1 or localhost.")
+            origin = self.headers.get("Origin")
+            if origin and urlparse(origin).hostname not in ALLOWED_HOSTS:
+                raise HttpError(403, "Requests from other sites are refused.")
+            if self.command in ("POST", "PUT", "PATCH"):
+                if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                    raise HttpError(415, "Send JSON.")
+
+        def _body(self) -> Dict[str, Any]:
+            n = int(self.headers.get("Content-Length") or 0)
+            if not n:
+                return {}
+            try:
+                data = json.loads(self.rfile.read(n).decode("utf-8"))
+            except ValueError:
+                raise HttpError(400, "The body is not valid JSON.") from None
+            if not isinstance(data, dict):
+                raise HttpError(400, "The body must be a JSON object.")
+            return data
+
+        def _json(self, status: int, payload: Any) -> None:
+            data = json.dumps(payload).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _dispatch(self) -> None:
+            path = urlparse(self.path).path
+            try:
+                self._guard()
+                for method, pattern, name in ROUTES:
+                    m = re.fullmatch(pattern, path)
+                    if m and method == self.command:
+                        getattr(self, "h_" + name)(*m.groups())
+                        return
+                if self.command == "GET" and not path.startswith("/api/"):
+                    self._static(path)
+                    return
+                raise HttpError(404, "Not found.")
+            except HttpError as e:
+                self._json(e.status, {"error": str(e)})
+
+        do_GET = do_POST = do_PUT = do_PATCH = _dispatch
+
+        def _static(self, path: str) -> None:
+            name = "index.html" if path in ("/", "") else path.lstrip("/")
+            full = os.path.realpath(os.path.join(STATIC_DIR, name))
+            if not full.startswith(os.path.realpath(STATIC_DIR) + os.sep) or not os.path.isfile(full):
+                raise HttpError(404, "Not found.")
+            with open(full, "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", mimetypes.guess_type(full)[0] or "application/octet-stream")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self'; script-src 'self'")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def _conversation(self, cid: str) -> Dict[str, Any]:
+            conv = app.store.get_conversation(cid)
+            if conv is None:
+                raise HttpError(404, "No such conversation.")
+            return conv
+
+        # conversations ----------------------------------------------------
+        def h_list_conversations(self):
+            self._json(200, app.store.list_conversations())
+
+        def h_create_conversation(self):
+            title = (self._body().get("title") or "New chat").strip()
+            self._json(201, app.store.create_conversation(title))
+
+        def h_get_conversation(self, cid):
+            conv = self._conversation(cid)
+            conv["messages"] = app.store.messages(cid)
+            conv["running"] = cid in app.running
+            conv["approvals"] = app.gate.pending(cid)
+            self._json(200, conv)
+
+        def h_rename_conversation(self, cid):
+            self._conversation(cid)
+            title = (self._body().get("title") or "").strip()
+            if not title:
+                raise HttpError(400, "A title is required.")
+            app.store.rename_conversation(cid, title)
+            self._json(200, {"ok": True})
+
+        def h_fork(self, cid):
+            self._conversation(cid)
+            body = self._body()
+            try:
+                new = app.store.fork(cid, body.get("message_id", ""), bool(body.get("include_message", True)))
+            except KeyError:
+                raise HttpError(404, "No such message in this conversation.") from None
+            self._json(201, new)
+
+        def h_stop(self, cid):
+            ev = app.running.get(cid)
+            if ev:
+                ev.set()
+            self._json(200, {"stopped": bool(ev)})
+
+        def h_send_message(self, cid):
+            conv = self._conversation(cid)
+            text = (self._body().get("text") or "").strip()
+            if not text:
+                raise HttpError(400, "The message is empty.")
+            try:
+                provider = app.provider_factory(app.store.get_settings())
+            except ProviderError as e:
+                raise HttpError(400, str(e)) from None
+            cancelled = threading.Event()
+            with app.lock:
+                if cid in app.running:
+                    raise HttpError(409, "This conversation is already answering.")
+                app.running[cid] = cancelled
+            if conv["title"] == "New chat" and not app.store.messages(cid):
+                app.store.rename_conversation(cid, " ".join(text.split())[:60])
+            events: "queue.Queue[Optional[Tuple[str, Dict[str, Any]]]]" = queue.Queue()
+
+            def work():
+                try:
+                    app.agent.run_turn(provider, cid, text, lambda k, d: events.put((k, d)), cancelled)
+                except Exception as e:  # surfaced to the UI, never swallowed
+                    events.put(("error", {"message": "%s: %s" % (type(e).__name__, e)}))
+                    events.put(("done", {}))
+                finally:
+                    with app.lock:
+                        app.running.pop(cid, None)
+                    events.put(None)
+
+            threading.Thread(target=work, daemon=True).start()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.close_connection = True
+            while True:
+                item = events.get()
+                if item is None:
+                    break
+                kind, data = item
+                try:
+                    self.wfile.write(("event: %s\ndata: %s\n\n" % (kind, json.dumps(data))).encode("utf-8"))
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError):
+                    cancelled.set()  # the window closed: stop the turn, nothing else runs
+                    break
+
+        # approvals --------------------------------------------------------
+        def h_list_approvals(self):
+            self._json(200, app.gate.pending())
+
+        def h_answer_approval(self, aid):
+            body = self._body()
+            if not isinstance(body.get("approved"), bool):
+                raise HttpError(400, "Say approved: true or false.")
+            if not app.gate.answer(aid, body["approved"]):
+                raise HttpError(404, "That request is no longer waiting.")
+            self._json(200, {"ok": True})
+
+        # settings and memory ----------------------------------------------
+        def h_get_settings(self):
+            s = app.store.get_settings()
+            self._json(200, {
+                "settings": {k: s.get(k, "fake" if k == "provider" else "") for k in SETTING_FIELDS},
+                "providers": list(PROVIDERS),
+                "keys_saved": {p: app.keys.has_key(p) for p in ("anthropic", "openai_compat")},
+                "workspace": app.workspace,
+            })
+
+        def h_put_settings(self):
+            body = self._body()
+            if body.get("provider") is not None and body["provider"] not in PROVIDERS:
+                raise HttpError(400, "Unknown provider.")
+            app.store.set_settings({k: body[k] for k in SETTING_FIELDS if body.get(k) is not None})
+            if body.get("api_key"):
+                provider = body.get("provider") or app.store.get_settings().get("provider", "")
+                if provider not in ("anthropic", "openai_compat"):
+                    raise HttpError(400, "This provider does not use a key.")
+                try:
+                    app.keys.save_key(provider, body["api_key"])
+                except RuntimeError as e:
+                    raise HttpError(400, str(e)) from None
+            self.h_get_settings()
+
+        def h_list_facts(self):
+            self._json(200, app.store.recall())
+
+    return Handler
+
+
+def make_server(app: App, port: int) -> ThreadingHTTPServer:
+    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(app))
+    server.daemon_threads = True
+    return server
