@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createSseParser } from "../../rowbot_next/static/sse.js";
+import { createSseParser } from "../../agentcoreo/static/sse.js";
 
 test("parses events split across chunks", () => {
   const got = [];

@@ -3,11 +3,11 @@ import tempfile
 import threading
 import unittest
 
-from rowbot_next.approval import ApprovalGate
-from rowbot_next.loop import Agent
-from rowbot_next.providers import FakeProvider
-from rowbot_next.store import Store
-from rowbot_next.tools import tool_map
+from agentcoreo.approval import ApprovalGate
+from agentcoreo.loop import Agent
+from agentcoreo.providers import FakeProvider
+from agentcoreo.store import Store
+from agentcoreo.tools import tool_map
 
 
 class LoopTest(unittest.TestCase):

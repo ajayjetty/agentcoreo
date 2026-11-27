@@ -1,6 +1,6 @@
-# RowBot-Next: plan (Phase 1, study and plan only)
+# AgentCoreo: plan (Phase 1, study and plan only)
 
-Written from scratch. Row-bot (Apache 2.0) was read to learn what it does; no code is copied.
+Written from scratch. Row-bot (the product we compare against, Apache 2.0) was read to learn what it does; no code is copied.
 Study copy: `~/Desktop/Claude Projects/RowBot-study/row-bot` at commit b5259ba (2026-11-27), read only.
 
 ## V1 build note (2026-11-27)
@@ -108,7 +108,7 @@ every tool run logged with inputs, result and who approved it.
 
 ## 5. What we fix compared with row-bot
 
-| Row-bot | RowBot-Next |
+| Row-bot | AgentCoreo |
 |---|---|
 | 1.17M lines, 10k-line files | about 13k lines in V1, 800-line file cap |
 | Regex filters decide what things mean | Model decides, code stores typed values |

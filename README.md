@@ -1,4 +1,4 @@
-# RowBot-Next
+# AgentCoreo
 
 A personal AI assistant that runs on your own computer. You chat with it in your browser. It can read
 and write files in one folder you choose, search the web, read web pages, run commands, and remember
@@ -11,15 +11,15 @@ It needs nothing but Python 3.9 or newer. No packages to install.
 
 1. Get the code:
    ```bash
-   git clone https://github.com/ajayjetty/rowbot-next.git
+   git clone https://github.com/ajayjetty/agentcoreo.git
    ```
-2. Pick a folder RowBot may work in, for example a new empty one:
+2. Pick a folder AgentCoreo may work in, for example a new empty one:
    ```bash
-   mkdir -p ~/rowbot-workspace
+   mkdir -p ~/agentcoreo-workspace
    ```
 3. Start it from inside the code folder:
    ```bash
-   cd rowbot-next && python3 -m rowbot_next --workspace ~/rowbot-workspace
+   cd agentcoreo && python3 -m agentcoreo --workspace ~/agentcoreo-workspace
    ```
    Your browser opens at http://127.0.0.1:8765/. Press Ctrl+C in the terminal to stop it.
 
@@ -27,7 +27,7 @@ It starts in **test mode**: no model, it repeats what you type. That proves the 
 connect a model.
 
 Options: `--port 9000` to use another port, `--data ~/somewhere` to keep conversations elsewhere
-(default `~/.rowbot-next`), `--no-browser` to not open a window.
+(default `~/.agentcoreo`), `--no-browser` to not open a window.
 
 ## Connect a model
 
@@ -40,7 +40,7 @@ Click **Settings** and pick one:
 | Ollama | `llama3.1` (a model that supports tools) | leave empty for `http://127.0.0.1:11434` | none |
 
 Keys are saved in the macOS keychain, never in the app's database. On Linux or Windows set
-`ROWBOT_ANTHROPIC_API_KEY` or `ROWBOT_OPENAI_API_KEY` in the terminal before starting.
+`AGENTCOREO_ANTHROPIC_API_KEY` or `AGENTCOREO_OPENAI_API_KEY` in the terminal before starting.
 Paid services bill you for every message.
 
 ## What it can do
@@ -69,7 +69,7 @@ You can also **Stop** a reply, **Fork from here** on any answer, and **Edit and 
 
 ## Where things are kept
 
-`~/.rowbot-next/rowbot.sqlite3`: conversations, messages, facts, tool log, settings. A fact saved
+`~/.agentcoreo/agentcoreo.sqlite3`: conversations, messages, facts, tool log, settings. A fact saved
 again with the same name replaces the old value, and the old row is kept, marked as replaced.
 
 ## Run the tests
@@ -87,7 +87,7 @@ The tests use a fake model, so they make no paid calls and need no network.
 ## Layout
 
 ```
-rowbot_next/
+agentcoreo/
   __main__.py      starts the server
   server.py        HTTP API and streamed replies
   loop.py          the agent loop

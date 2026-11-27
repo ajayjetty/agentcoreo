@@ -2,11 +2,11 @@ import json
 import unittest
 from unittest import mock
 
-from rowbot_next.providers import ProviderError, build_provider
-from rowbot_next.providers.anthropic import AnthropicProvider, parse_anthropic_stream, to_anthropic
-from rowbot_next.providers.base import sse_data
-from rowbot_next.providers.ollama import parse_ollama_stream, to_ollama
-from rowbot_next.providers.openai_compat import parse_openai_stream, to_openai
+from agentcoreo.providers import ProviderError, build_provider
+from agentcoreo.providers.anthropic import AnthropicProvider, parse_anthropic_stream, to_anthropic
+from agentcoreo.providers.base import sse_data
+from agentcoreo.providers.ollama import parse_ollama_stream, to_ollama
+from agentcoreo.providers.openai_compat import parse_openai_stream, to_openai
 
 HISTORY = [
     {"role": "user", "content": "list files"},
@@ -62,7 +62,7 @@ class AnthropicTest(unittest.TestCase):
             captured.update(url=url, body=body, headers=headers)
             return iter([])
 
-        with mock.patch("rowbot_next.providers.anthropic.post_lines", fake_post):
+        with mock.patch("agentcoreo.providers.anthropic.post_lines", fake_post):
             list(AnthropicProvider("k", "m").stream("sys", HISTORY[:1], [{"name": "n", "description": "d", "parameters": {}}]))
         self.assertEqual(captured["url"], "https://api.anthropic.com/v1/messages")
         self.assertEqual(captured["headers"]["x-api-key"], "k")

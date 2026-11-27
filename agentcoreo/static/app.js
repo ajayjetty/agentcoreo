@@ -7,7 +7,7 @@ const TOOL_LABELS = {
   read_file: "Read a file", write_file: "Write a file", web_search: "Searched the web",
   fetch_page: "Read a web page", run_shell: "Ran a command", remember: "Saved to memory", recall: "Checked memory",
 };
-const ASK_LABELS = { write_file: "RowBot wants to write this file", run_shell: "RowBot wants to run this command" };
+const ASK_LABELS = { write_file: "AgentCoreo wants to write this file", run_shell: "AgentCoreo wants to run this command" };
 
 async function api(method, path, body) {
   const res = await fetch(path, {
@@ -107,7 +107,7 @@ function describeArgs(call) {
 function renderApproval(a) {
   const card = el("div", "approval");
   card.dataset.id = a.id;
-  card.append(el("strong", "", ASK_LABELS[a.tool] || "RowBot wants to use " + a.tool));
+  card.append(el("strong", "", ASK_LABELS[a.tool] || "AgentCoreo wants to use " + a.tool));
   card.append(el("pre", "", describeArgs({ name: a.tool, arguments: a.arguments })));
   const row = el("div", "row");
   const yes = el("button", "primary", "Yes, do it");

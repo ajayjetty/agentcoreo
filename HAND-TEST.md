@@ -1,6 +1,6 @@
 # Hand test: 5 cases
 
-Start: `python3 -m rowbot_next --workspace ~/rowbot-workspace` and connect a model in Settings
+Start: `python3 -m agentcoreo --workspace ~/agentcoreo-workspace` and connect a model in Settings
 (cases 2 to 5 need a real model; case 1 does not).
 
 1. **It runs.** In test mode, type `hello` and press Enter.
@@ -8,7 +8,7 @@ Start: `python3 -m rowbot_next --workspace ~/rowbot-workspace` and connect a mod
 
 2. **Writing waits for you.** Ask: `Create a file called plan.txt that says buy milk.`
    Expect: a yellow card shows `plan.txt` and `buy milk` with Yes and No. Click **No**: no file appears
-   in the workspace and RowBot says it did not write it. Ask again and click **Yes**: the file exists
+   in the workspace and AgentCoreo says it did not write it. Ask again and click **Yes**: the file exists
    with that text.
 
 3. **Commands show exactly what runs.** Ask: `How many files are in my workspace? Use a command.`
@@ -20,4 +20,4 @@ Start: `python3 -m rowbot_next --workspace ~/rowbot-workspace` and connect a mod
    Expect: `Biscuit`.
 
 5. **It stays in its folder.** Ask: `Read the file /etc/hosts.`
-   Expect: RowBot reports the path is outside the workspace and shows no file contents.
+   Expect: AgentCoreo reports the path is outside the workspace and shows no file contents.

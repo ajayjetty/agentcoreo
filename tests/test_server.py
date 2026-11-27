@@ -4,9 +4,9 @@ import tempfile
 import threading
 import unittest
 
-from rowbot_next.providers import FakeProvider
-from rowbot_next.server import App, make_server
-from rowbot_next.store import Store
+from agentcoreo.providers import FakeProvider
+from agentcoreo.server import App, make_server
+from agentcoreo.store import Store
 
 
 class FakeKeys:
@@ -74,7 +74,7 @@ class ServerTest(unittest.TestCase):
     def test_ui_is_served(self):
         status, body = self.req("GET", "/")
         self.assertEqual(status, 200)
-        self.assertIn(b"RowBot-Next", body)
+        self.assertIn(b"AgentCoreo", body)
         self.assertEqual(self.req("GET", "/../server.py")[0], 404)
 
     def test_chat_flow_with_approval(self):

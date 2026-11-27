@@ -2,9 +2,9 @@ import os
 import tempfile
 import unittest
 
-from rowbot_next.store import Store
-from rowbot_next.tools import CHANGES, READS, ToolContext, ToolError, tool_map
-from rowbot_next.tools.web import html_to_text, parse_search
+from agentcoreo.store import Store
+from agentcoreo.tools import CHANGES, READS, ToolContext, ToolError, tool_map
+from agentcoreo.tools.web import html_to_text, parse_search
 
 
 class ToolsTest(unittest.TestCase):

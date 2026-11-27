@@ -1,6 +1,6 @@
 import unittest
 
-from rowbot_next.store import Store
+from agentcoreo.store import Store
 
 
 class StoreTest(unittest.TestCase):

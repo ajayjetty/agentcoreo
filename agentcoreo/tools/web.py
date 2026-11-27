@@ -8,7 +8,7 @@ from typing import Dict, List
 
 from .base import READS, Tool, ToolError, schema
 
-USER_AGENT = "Mozilla/5.0 (compatible; RowBot-Next/0.1)"
+USER_AGENT = "Mozilla/5.0 (compatible; AgentCoreo/0.1)"
 SKIP_TAGS = {"script", "style", "noscript", "svg", "head", "template"}
 BLOCK_TAGS = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article", "pre"}
 

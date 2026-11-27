@@ -64,7 +64,7 @@ class HttpError(Exception):
 
 def make_handler(app: App):
     class Handler(BaseHTTPRequestHandler):
-        server_version = "RowBotNext"
+        server_version = "AgentCoreo"
         protocol_version = "HTTP/1.1"
 
         def log_message(self, fmt, *args):  # quiet by default; errors still reach the UI

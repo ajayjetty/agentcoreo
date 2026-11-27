@@ -6,8 +6,8 @@ import subprocess
 import sys
 from typing import Optional
 
-SERVICE = "rowbot-next"
-ENV = {"anthropic": "ROWBOT_ANTHROPIC_API_KEY", "openai_compat": "ROWBOT_OPENAI_API_KEY"}
+SERVICE = "agentcoreo"
+ENV = {"anthropic": "AGENTCOREO_ANTHROPIC_API_KEY", "openai_compat": "AGENTCOREO_OPENAI_API_KEY"}
 
 
 def get_key(provider: str) -> Optional[str]:
