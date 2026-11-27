@@ -1,0 +1,143 @@
+# RowBot-Next: plan (Phase 1, study and plan only)
+
+Written from scratch. Row-bot (Apache 2.0) was read to learn what it does; no code is copied.
+Study copy: `~/Desktop/Claude Projects/RowBot-study/row-bot` at commit b5259ba (2026-11-27), read only.
+
+## 1. What row-bot is, measured
+
+Local-first desktop AI assistant: chat, memory as a knowledge graph, tools (files, browser,
+shell, Gmail, calendar, search), agents and goals, channels (Telegram, Slack, Discord,
+WhatsApp, SMS), voice, a designer, a developer mode, proactive nudges. Python backend
+(FastAPI + LangChain/LangGraph), React + Vite frontend, pywebview desktop shell.
+
+Lines of code (tracked files, no node_modules, lockfiles, dist or minified files; counted with `wc -l`):
+
+| Part | Lines |
+|---|---|
+| Python app (`src/row_bot`, 865 files, 178 top-level modules) | 415,950 |
+| Frontend app (`frontend/src`, TS/TSX) | 193,570 |
+| Frontend tests | 168,980 |
+| Python tests (`tests`, 1,308 files) | 319,976 |
+| Scripts, installer, contracts | about 30,000 |
+| CSS | 42,972 |
+| **Total code** | **about 1.17 million** |
+
+Largest single files: `api/v1/routes.py` 12,940, `api/v1/schemas.py` 12,341, `agent.py` 10,540,
+`tasks.py` 5,215, `agent_orchestrator.py` 4,570, `launcher.py` 4,502.
+
+Dependencies: 52 direct Python packages in `pyproject.toml` (every LangChain provider package,
+four search libraries, pywebview, pystray, pyobjc, keyring, APScheduler); 300 pinned lines in
+`requirements.txt`; optional voice adds torch, funasr, modelscope, faster-whisper, pipecat.
+21 frontend runtime dependencies.
+
+Install: Windows installer, macOS DMG, Linux `curl | bash`, Docker, or a Railway one-click
+host. From source it needs Python 3.12 or 3.13 and `uv`.
+
+Local run attempt: not run. This Mac has Python 3.9.6 and no `uv`; the app requires 3.12+.
+Getting there means downloading a new Python, `uv` and about 300 packages, which was not done
+without the owner's yes. So the first break point is the Python version floor.
+
+## 2. Row-bot's real problems, with evidence
+
+1. **Size and sprawl.** 1.17M lines for a personal assistant; 178 top-level modules; single files
+   over 10,000 lines (`routes.py`, `schemas.py`, `agent.py`). Very hard for an outside contributor
+   to change one thing safely.
+2. **Regex decides meaning.** 667 `re.compile` calls in app code. Example: `evolution.py:1018`
+   `_looks_like_system_maintenance` blocks skill proposals by matching words, which is open issue
+   #632 (legitimate IT automation skills blocked as a false positive).
+3. **Install weight and friction.** Python 3.12+ floor, 52 direct and 300 pinned dependencies,
+   whole LangChain provider zoo installed for everyone, torch for voice. Linux install is
+   `curl | bash`. Hosted option bills $5 to $10 a month on Railway.
+4. **Provider sign-in breakage.** Open issue #469: Claude subscription sign-in failed because the
+   token URL pointed at a retired host. Main no longer has that URL, but the issue is still open,
+   and the subscription OAuth paths (Claude, Codex, Grok) are fragile by nature.
+5. **Large attack surface.** Shell, filesystem, browser, computer use, Gmail, five chat channels,
+   a LAN listen mode bound to `0.0.0.0` (`access/access_routes.py:26`), 459 `subprocess` call
+   sites. Safety rests on an approval policy layer that is spread over many modules
+   (`approval_policy.py`, `approval_rules.py`, `approval_review.py`, `tools/approval_gate.py`).
+6. **Open backlog of unfocused feature requests.** 16 open issues (60 closed), most are broad
+   feature asks (#213 Creativity Kits, #155, #92, #86, #74) with no clear owner.
+7. **Docs mixed with planning files.** `docs-content` holds internal checklists
+   (`LANDING_PAGE_OVERHAUL_PLAN.md`, `review-status.md`) next to user docs.
+
+Top 5 for us to beat: size, regex-decides-meaning, install weight, provider sign-in fragility,
+attack surface.
+
+## 3. V1: a small first version that works
+
+One person, one machine, one window.
+
+- Chat with streaming, conversation list, fork and edit a message.
+- Models: Anthropic API key, OpenAI-compatible endpoint (covers OpenRouter, LM Studio, vLLM),
+  and Ollama. One provider adapter interface, no LangChain.
+- Memory: typed facts in SQLite (entity, attribute, typed value), written by the model through a
+  tool call, read back by SQL. No regex classification anywhere.
+- Tools (6): read files in a chosen folder, write files in that folder, web search, fetch a page,
+  run a shell command, remember/recall facts.
+- Approval: one gate. Every tool declares `reads` or `changes`; every `changes` call waits for a
+  yes in the window. One file, one policy.
+- Local only: binds `127.0.0.1`, keys in the OS keychain.
+- Install: `pipx install` or a single binary; under 25 direct dependencies.
+
+Not in V1: channels, voice, browser automation, computer use, designer, agents/goals,
+proactive nudges, mobile.
+
+## 4. Architecture
+
+```
+web UI (React + Vite, served by the backend)
+   | WebSocket stream + small REST
+backend (Python 3.12, FastAPI)
+   ├─ loop/        the agent loop: model -> tool calls -> approval -> results -> model
+   ├─ providers/   anthropic, openai_compat, ollama (one interface)
+   ├─ tools/       one file per tool, typed input schema, reads/changes flag
+   ├─ approval/    the single gate
+   ├─ store/       SQLite: conversations, messages, facts (typed columns), tool runs
+   └─ api/         routes split by area, none over 800 lines
+```
+
+Rules for our code: no file over 800 lines; the model decides meaning, code stores typed facts;
+every tool run logged with inputs, result and who approved it.
+
+## 5. What we fix compared with row-bot
+
+| Row-bot | RowBot-Next |
+|---|---|
+| 1.17M lines, 10k-line files | about 13k lines in V1, 800-line file cap |
+| Regex filters decide what things mean | Model decides, code stores typed values |
+| LangChain plus every provider package | Own thin provider interface, 3 adapters |
+| 52 direct deps, torch optional | under 25 direct deps |
+| Approval logic in 4+ modules | One gate, one file |
+| LAN mode and 5 channels in core | Loopback only in V1; channels are V3 plugins |
+| Planning files in docs | User docs only in the repo |
+
+## 6. V1 size estimate by part
+
+Basis: row-bot's comparable parts, scaled to the V1 scope (row-bot app code is about 610k lines;
+V1 covers roughly 2% of its features).
+
+| Part | Lines |
+|---|---|
+| Agent loop and streaming | 1,200 |
+| Providers (3) | 1,000 |
+| Tools (6) and gate | 1,500 |
+| Store and migrations | 1,000 |
+| API | 1,000 |
+| Frontend (chat, list, approval card, settings) | 4,500 |
+| Tests (Python and frontend) | 3,000 |
+| Install, packaging | 300 |
+| **Total** | **about 13,500** |
+
+## 7. Build time
+
+About one week for V1 as scoped above: 2 days backend loop, providers, store; 1 day tools and
+gate; 2 days frontend; 1 day packaging, tests, a real run on this Mac. It holds only if scope
+stays at section 3. Model calls during the build use a local model or the owner's approved key.
+
+## 8. After V1
+
+- **V2:** memory graph view, document upload and search (local embeddings), scheduled tasks,
+  conversation search, subscription sign-in for providers.
+- **V3:** channels as plugins (Telegram, Slack first), browser tool, skills users create, a
+  desktop shell.
+- **V4:** agents with goals and checks, proactive brief, voice, phone layout, optional server mode.
