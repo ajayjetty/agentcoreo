@@ -16,9 +16,12 @@ const TOOL_LABELS = {
   run_shell: "Command", remember: "Memory save", recall: "Memory lookup", forget: "Memory forget",
   search_documents: "Document search", read_document: "Document read", use_skill: "Skill",
   save_skill: "Skill save", render_page: "Page in Chrome", send_message: "Message",
-  delegate: "Helper",
+  delegate: "Helper", browser_open: "Browser page", browser_read: "Browser read", browser_click: "Browser click",
+  browser_type: "Browser typing",
 };
 const ASK_LABELS = {
+  browser_open: "AgentCoreo wants to open this page in its own browser", browser_click: "AgentCoreo wants to click this",
+  browser_type: "AgentCoreo wants to type this",
   remember: "AgentCoreo wants to remember this, after reading text that is not yours",
   fetch_page: "AgentCoreo wants to open this link, which you did not type", write_file: "AgentCoreo wants to write this file", run_shell: "AgentCoreo wants to run this command", forget: "AgentCoreo wants to forget this fact",
   save_skill: "AgentCoreo wants to save this skill", render_page: "AgentCoreo wants to open this page in Chrome",
@@ -158,7 +161,7 @@ function describeArgs(call) {
   const a = call.arguments || {};
   if (call.name === "run_shell") return "$ " + a.command;
   if (call.name === "write_file") return oneLine(a.path) + "\n\n" + a.content;
-  return Object.entries(a).map(([k, v]) => oneLine(k) + ": " + (k === "url" || k === "channel" || k === "name" ? oneLine(v) : v)).join("\n");
+  return Object.entries(a).map(([k, v]) => oneLine(k) + ": " + (k === "url" || k === "page" || k === "on" || k === "channel" || k === "name" ? oneLine(v) : v)).join("\n");
 }
 
 function renderApproval(a) {

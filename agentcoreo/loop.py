@@ -119,6 +119,14 @@ class Agent:
         ctx = ToolContext(self.workspace, self.store, conversation_id, self.keys)
         if "delegate" in tools:
             ctx.delegate = lambda task: self._helper(provider, task, emit, cancelled)
+        try:
+            return self._steps(provider, conversation_id, emit, cancelled, tools, specs, ctx)
+        finally:
+            for resource in ctx.resources.values():
+                resource.close()
+
+    def _steps(self, provider: Provider, conversation_id: str, emit: Emit, cancelled: threading.Event,
+               tools: Dict[str, Tool], specs: List[Dict[str, Any]], ctx: ToolContext) -> bool:
         # One prompt for the whole turn, and the model's own reasoning handed back between its tool steps.
         prompt = self.system_prompt()
         reasoning: Dict[str, List[Dict[str, Any]]] = {}
@@ -166,8 +174,16 @@ class Agent:
             return "There is no tool named %s." % call["name"]
         decision = "not_needed"
         if tool.asks(call["arguments"], ctx):
+            shown = call["arguments"]
+            ctx.shown = None
+            if tool.facts is not None:
+                try:
+                    ctx.shown = tool.facts(call["arguments"], ctx)
+                except (ToolError, KeyError, ValueError, TypeError) as e:
+                    return "Error: %s" % e
+                shown = dict(call["arguments"], **ctx.shown)  # the app's own facts win over the model's
             approved = self.gate.ask(
-                ctx.conversation_id, tool.name, call["arguments"], lambda a: emit("approval", a), cancelled
+                ctx.conversation_id, tool.name, shown, lambda a: emit("approval", a), cancelled
             )
             decision = "approved" if approved else "denied"
             emit("approval_answered", {"tool_call_id": call["id"], "decision": decision})

@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Optional
 
 READS = "reads"
@@ -19,6 +19,8 @@ class ToolContext:
     store: Any
     conversation_id: str
     keys: Any = None
+    resources: Dict[str, Any] = field(default_factory=dict)  # closed when the turn ends
+    shown: Any = None  # the facts on the card the user said yes to
     delegate: Any = None  # runs a task in a helper chat and returns its answer
 
 
@@ -30,6 +32,8 @@ class Tool:
     kind: str  # READS or CHANGES; CHANGES always waits for a yes
     run: Callable[[Dict[str, Any], ToolContext], str]
     asks_for: Optional[Callable[[Dict[str, Any], ToolContext], bool]] = None  # a reading tool that sometimes asks
+
+    facts: Optional[Callable[[Dict[str, Any], ToolContext], Dict[str, Any]]] = None  # what the app itself adds to the card
 
     def asks(self, args: Dict[str, Any], ctx: ToolContext) -> bool:
         return self.kind == CHANGES or (self.asks_for is not None and self.asks_for(args, ctx))
