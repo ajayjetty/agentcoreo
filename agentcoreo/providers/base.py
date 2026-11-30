@@ -35,6 +35,8 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 _opener = urllib.request.build_opener(_NoRedirect)
+_local_opener = urllib.request.build_opener(_NoRedirect, urllib.request.ProxyHandler({}))  # this computer: never via a proxy
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 
 
 def safe_base_url(url: str) -> bool:
@@ -42,7 +44,7 @@ def safe_base_url(url: str) -> bool:
     try:
         parts = urllib.parse.urlsplit(url)
         return bool(parts.hostname) and (
-            parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in ("127.0.0.1", "localhost", "::1")))
+            parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in LOCAL_HOSTS))
     except ValueError:
         return False
 
@@ -55,7 +57,8 @@ def post_lines(url: str, body: Dict[str, Any], headers: Dict[str, str], timeout:
     for k, v in headers.items():
         req.add_header(k, v)
     try:
-        resp = _opener.open(req, timeout=timeout)
+        local = urllib.parse.urlsplit(url).hostname in LOCAL_HOSTS
+        resp = (_local_opener if local else _opener).open(req, timeout=timeout)
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", "replace")[:2000]
         raise ProviderError("HTTP %s from %s: %s" % (e.code, url, detail)) from None

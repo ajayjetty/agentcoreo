@@ -54,6 +54,8 @@ REMEMBER = Tool(
     ),
     kind=READS,  # writes only to the assistant's own memory, which the user can view
     run=_remember,
+    # Text the model read could tell it what to remember, so from then on saving asks.
+    asks_for=lambda args, ctx: ctx.store.has_outside_text(ctx.conversation_id, ["remember", "recall", "forget"]),
 )
 
 RECALL = Tool(

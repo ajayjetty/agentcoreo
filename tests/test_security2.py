@@ -111,3 +111,13 @@ class ProxyEnvTest(unittest.TestCase):
                 pass
         importlib.reload(base)
         self.assertEqual(got, [])
+
+
+class ReusedIdTest(TrustTest):
+    def test_reused_call_id_does_not_hide_a_read(self):
+        def same(step):
+            step["tool_calls"][0]["id"] = "ollama_1"
+            return step
+        self.turn([same(call("recall"))])
+        self.turn([same(call("read_file", path="n.txt")), same(call("remember", entity="b", attribute="n", value_text="M"))])
+        self.assertEqual(self.asked, ["remember"])

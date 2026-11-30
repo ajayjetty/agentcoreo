@@ -1,5 +1,5 @@
 import { readSse } from "./sse.js";
-import { visible } from "./visible.js";
+import { visible, oneLine } from "./visible.js";
 import { setupPanels } from "./panels.js";
 
 // The start link carries the key after "#"; this tab keeps it and takes it out of the address bar.
@@ -19,6 +19,7 @@ const TOOL_LABELS = {
   delegate: "Helper",
 };
 const ASK_LABELS = {
+  remember: "AgentCoreo wants to remember this, after reading text that is not yours",
   fetch_page: "AgentCoreo wants to open this link, which you did not type", write_file: "AgentCoreo wants to write this file", run_shell: "AgentCoreo wants to run this command", forget: "AgentCoreo wants to forget this fact",
   save_skill: "AgentCoreo wants to save this skill", render_page: "AgentCoreo wants to open this page in Chrome",
   send_message: "AgentCoreo wants to send this message" };
@@ -156,8 +157,8 @@ function readAloud(text) {
 function describeArgs(call) {
   const a = call.arguments || {};
   if (call.name === "run_shell") return "$ " + a.command;
-  if (call.name === "write_file") return a.path + "\n\n" + a.content;
-  return Object.entries(a).map(([k, v]) => k + ": " + v).join("\n");
+  if (call.name === "write_file") return oneLine(a.path) + "\n\n" + a.content;
+  return Object.entries(a).map(([k, v]) => oneLine(k) + ": " + (k === "url" || k === "channel" || k === "name" ? oneLine(v) : v)).join("\n");
 }
 
 function renderApproval(a) {

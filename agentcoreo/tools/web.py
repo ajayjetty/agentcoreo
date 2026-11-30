@@ -158,6 +158,7 @@ def _search(args, ctx):
         raise ToolError("A query is required.")
     html = _get("https://html.duckduckgo.com/html/?" + urllib.parse.urlencode({"q": query}))
     results = parse_search(html)
+    ctx.store.add_search_links(ctx.conversation_id, [r["url"] for r in results])
     if not results:
         return "No results for: %s" % query
     return "\n\n".join("%d. %s\n%s\n%s" % (i + 1, r["title"], r["url"], r["snippet"]) for i, r in enumerate(results))

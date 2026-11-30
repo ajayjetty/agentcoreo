@@ -75,6 +75,11 @@ CREATE TABLE IF NOT EXISTS tool_runs (
     result TEXT NOT NULL,
     created_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS search_links (
+    conversation_id TEXT NOT NULL,
+    url TEXT NOT NULL,
+    PRIMARY KEY (conversation_id, url)
+);
 CREATE TABLE IF NOT EXISTS model_usage (
     id TEXT PRIMARY KEY,
     conversation_id TEXT NOT NULL,
@@ -211,16 +216,34 @@ class Store:
         out["tool_calls"] = json.loads(row["tool_calls"]) if row.get("tool_calls") else []
         return out
 
-    def known_links(self, conversation_id: str) -> set:
-        """Exact links the user typed, or a web search returned, in this conversation."""
+    def add_search_links(self, conversation_id: str, urls: List[str]) -> None:
         with self._lock:
-            rows = self._db.execute(
-                "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' AND typed = 1"
-                " UNION ALL SELECT result FROM tool_runs WHERE conversation_id = ? AND tool = 'web_search' AND ok = 1",
-                (conversation_id, conversation_id),
+            self._db.executemany("INSERT OR IGNORE INTO search_links VALUES (?, ?)", [(conversation_id, u) for u in urls])
+            self._db.commit()
+
+    def known_links(self, conversation_id: str) -> set:
+        """Exact links the user typed, or that were the link of a search result, in this conversation."""
+        with self._lock:
+            typed = self._db.execute(
+                "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' AND typed = 1", (conversation_id,)
             ).fetchall()
-        words = {w for r in rows for w in r["content"].split()}
-        return words | {w.rstrip(".,;:!?)]}>\"'") for w in words}
+            found = self._db.execute("SELECT url FROM search_links WHERE conversation_id = ?", (conversation_id,)).fetchall()
+        words = {w for r in typed for w in r["content"].split()}
+        return words | {w.rstrip(".,;:!?)]}>\"'") for w in words} | {r["url"] for r in found}
+
+    def has_outside_text(self, conversation_id: str, own_tools: List[str]) -> bool:
+        """Whether this chat holds text that is not the user's own: any other tool was used, or no typed message at all."""
+        marks = ",".join("?" * len(own_tools))
+        with self._lock:
+            typed = self._db.execute(
+                "SELECT 1 FROM messages WHERE conversation_id = ? AND typed = 1 LIMIT 1", (conversation_id,)).fetchone()
+            outside = self._db.execute(
+                "SELECT 1 FROM messages m, json_each(m.tool_calls) c WHERE m.conversation_id = ?"
+                " AND json_extract(c.value, '$.name') NOT IN (%s) LIMIT 1" % marks,
+                [conversation_id] + own_tools).fetchone()
+            untyped = self._db.execute(
+                "SELECT 1 FROM messages WHERE conversation_id = ? AND role = 'user' AND typed = 0 LIMIT 1", (conversation_id,)).fetchone()
+        return typed is None or outside is not None or untyped is not None
 
     def fork(self, conversation_id: str, up_to_message_id: str, include_message: bool = True) -> Dict[str, Any]:
         """Copy a conversation into a new one, ending at the given message.
