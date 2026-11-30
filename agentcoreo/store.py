@@ -40,6 +40,13 @@ CREATE TABLE IF NOT EXISTS facts (
     closed_at REAL
 );
 CREATE INDEX IF NOT EXISTS facts_current ON facts(entity, attribute) WHERE replaced_by IS NULL;
+CREATE TABLE IF NOT EXISTS skills (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    instructions TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    closed_at REAL
+);
 CREATE TABLE IF NOT EXISTS saved_tasks (
     id TEXT PRIMARY KEY,
     title TEXT NOT NULL,
@@ -330,6 +337,31 @@ class Store:
         with self._lock:
             n = self._db.execute(
                 "UPDATE saved_tasks SET closed_at = ? WHERE id = ? AND closed_at IS NULL", (time.time(), task_id)
+            ).rowcount
+            self._db.commit()
+        return n == 1
+
+    # skills ---------------------------------------------------------------
+    def save_skill(self, name: str, instructions: str) -> Dict[str, Any]:
+        """Save a skill. An older one with the same name is closed, never deleted."""
+        row = {"id": _id(), "name": name, "instructions": instructions, "created_at": time.time(), "closed_at": None}
+        with self._lock:
+            self._db.execute(
+                "UPDATE skills SET closed_at = ? WHERE name = ? AND closed_at IS NULL", (row["created_at"], name)
+            )
+            self._db.execute("INSERT INTO skills VALUES (:id, :name, :instructions, :created_at, :closed_at)", row)
+            self._db.commit()
+        return row
+
+    def list_skills(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM skills WHERE closed_at IS NULL ORDER BY name").fetchall()
+        return [dict(r) for r in rows]
+
+    def close_skill(self, skill_id: str) -> bool:
+        with self._lock:
+            n = self._db.execute(
+                "UPDATE skills SET closed_at = ? WHERE id = ? AND closed_at IS NULL", (time.time(), skill_id)
             ).rowcount
             self._db.commit()
         return n == 1

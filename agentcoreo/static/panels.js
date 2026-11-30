@@ -91,5 +91,34 @@ export function setupPanels({ api, getJson, showError, runInNewChat }) {
       $("task-form").reset();
     });
   });
+  const skills = panel("skills", async (box, act) => {
+    fill(box, await getJson("/api/skills"), "No skills yet.", (s) => {
+      const p = el("p", "entry");
+      p.append(el("span", "", s.name),
+        button("Edit", () => { $("skill-name").value = s.name; $("skill-text").value = s.instructions; }),
+        button("Remove", () => act(() => api("POST", "/api/skills/" + s.id + "/close", {}))));
+      return p;
+    });
+  });
+  $("skill-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    skills.act(async () => {
+      await api("POST", "/api/skills", { name: $("skill-name").value, instructions: $("skill-text").value });
+      $("skill-form").reset();
+    });
+  });
+
+  const channels = panel("channels", async (box) => {
+    const c = await getJson("/api/channels");
+    const on = Object.entries(c.connected).filter(([, v]) => v).map(([k]) => (k === "slack" ? "Slack" : "Telegram"));
+    fill(box, on, "Nothing connected.", (name) => el("p", "", name + ": connected"));
+  });
+  $("channel-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    channels.act(async () => {
+      await api("PUT", "/api/channels", { channel: $("channel-kind").value, secret: $("channel-secret").value, chat_id: $("channel-chat").value });
+      $("channel-form").reset();
+    });
+  });
   return { panel, fill, el, button };
 }

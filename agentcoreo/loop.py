@@ -34,11 +34,16 @@ def history_for_model(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 class Agent:
-    def __init__(self, store: Store, gate: ApprovalGate, tools: Dict[str, Tool], workspace: str) -> None:
+    def __init__(self, store: Store, gate: ApprovalGate, tools: Dict[str, Tool], workspace: str, keys: Any = None) -> None:
+        self.keys = keys
         self.store, self.gate, self.tools, self.workspace = store, gate, tools, workspace
 
     def system_prompt(self) -> str:
-        return SYSTEM_PROMPT.format(today=datetime.date.today().isoformat(), workspace=self.workspace)
+        prompt = SYSTEM_PROMPT.format(today=datetime.date.today().isoformat(), workspace=self.workspace)
+        skills = self.store.list_skills()
+        if skills:
+            prompt += "\nSaved skills (read one with use_skill): " + ", ".join(s["name"] for s in skills)
+        return prompt
 
     def run_turn(
         self,
@@ -52,7 +57,7 @@ class Agent:
         saved = self.store.add_message(conversation_id, "user", user_text)
         emit("message", saved)
         specs = [t.spec() for t in self.tools.values()]
-        ctx = ToolContext(self.workspace, self.store, conversation_id)
+        ctx = ToolContext(self.workspace, self.store, conversation_id, self.keys)
         while not cancelled.is_set():
             history = history_for_model(self.store.messages(conversation_id))
             text_parts: List[str] = []

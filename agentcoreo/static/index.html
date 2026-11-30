@@ -15,6 +15,8 @@
     <div class="side-foot">
       <button id="open-documents">Documents</button>
       <button id="open-tasks">Tasks</button>
+      <button id="open-skills">Skills</button>
+      <button id="open-channels">Channels</button>
       <button id="open-memory">Memory</button>
       <button id="open-settings">Settings</button>
     </div>
@@ -78,6 +80,33 @@
     </form>
     <p id="tasks-error" class="problem" role="alert" hidden></p>
     <div id="tasks-list"></div>
+    <form method="dialog" class="row"><button>Close</button></form>
+  </dialog>
+
+  <dialog id="skills">
+    <h2>Skills</h2>
+    <p class="muted">Instructions AgentCoreo follows for a kind of work.</p>
+    <form id="skill-form">
+      <label>Name <input id="skill-name" required></label>
+      <label>Instructions <textarea id="skill-text" rows="5" required></textarea></label>
+      <div class="row"><button class="primary">Save skill</button></div>
+    </form>
+    <p id="skills-error" class="problem" role="alert" hidden></p>
+    <div id="skills-list"></div>
+    <form method="dialog" class="row"><button>Close</button></form>
+  </dialog>
+
+  <dialog id="channels">
+    <h2>Channels</h2>
+    <p class="muted">Where AgentCoreo can send a message. Every message waits for your yes.</p>
+    <form id="channel-form">
+      <label>Channel <select id="channel-kind"><option value="slack">Slack</option><option value="telegram">Telegram</option></select></label>
+      <label>Slack webhook link or Telegram bot token <input id="channel-secret" type="password" autocomplete="off" required></label>
+      <label>Telegram chat id <input id="channel-chat"></label>
+      <div class="row"><button class="primary">Connect</button></div>
+    </form>
+    <p id="channels-error" class="problem" role="alert" hidden></p>
+    <div id="channels-list"></div>
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 

@@ -35,7 +35,7 @@ class App:
         self.store = store
         self.workspace = os.path.realpath(workspace)
         self.gate = ApprovalGate()
-        self.agent = Agent(store, self.gate, tool_map(), self.workspace)
+        self.agent = Agent(store, self.gate, tool_map(), self.workspace, key_store)
         self.keys = key_store
         self.provider_factory = provider_factory or (lambda s: build_provider(s, self.keys.get_key))
         self.running: Dict[str, threading.Event] = {}
@@ -63,6 +63,11 @@ ROUTES = [
     ("GET", r"/api/tasks", "list_tasks"),
     ("POST", r"/api/tasks", "add_task"),
     ("POST", r"/api/tasks/([0-9a-f]+)/close", "close_task"),
+    ("GET", r"/api/skills", "list_skills"),
+    ("POST", r"/api/skills", "save_skill"),
+    ("POST", r"/api/skills/([0-9a-f]+)/close", "close_skill"),
+    ("GET", r"/api/channels", "list_channels"),
+    ("PUT", r"/api/channels", "put_channel"),
     ("GET", r"/api/search", "search"),
 ]
 
@@ -317,6 +322,40 @@ def make_handler(app: App):
             if not app.store.close_task(tid):
                 raise HttpError(404, "No such task.")
             self._json(200, {"ok": True})
+
+        def h_list_skills(self):
+            self._json(200, app.store.list_skills())
+
+        def h_save_skill(self):
+            self._json(201, app.store.save_skill(*self._texts("name", "instructions")))
+
+        def h_close_skill(self, sid):
+            if not app.store.close_skill(sid):
+                raise HttpError(404, "No such skill.")
+            self._json(200, {"ok": True})
+
+        def h_list_channels(self):
+            self._json(200, {
+                "connected": {c: app.keys.has_key(c) for c in ("slack", "telegram")},
+                "telegram_chat_id": app.store.get_settings().get("telegram_chat_id", ""),
+            })
+
+        def h_put_channel(self):
+            body = self._body()
+            channel, secret = body.get("channel"), body.get("secret")
+            if channel not in ("slack", "telegram") or not isinstance(secret, str) or not secret.strip():
+                raise HttpError(400, "Choose a channel and paste its secret.")
+            if channel == "slack" and not secret.strip().startswith("https://"):
+                raise HttpError(400, "A Slack webhook starts with https://.")
+            if channel == "telegram" and not str(body.get("chat_id") or "").strip():
+                raise HttpError(400, "Telegram also needs a chat id.")
+            try:
+                app.keys.save_key(channel, secret.strip())
+            except RuntimeError as e:
+                raise HttpError(400, str(e)) from None
+            if channel == "telegram":
+                app.store.set_settings({"telegram_chat_id": str(body["chat_id"]).strip()})
+            self.h_list_channels()
 
         def h_search(self):
             q = parse_qs(urlparse(self.path).query).get("q", [""])[0]

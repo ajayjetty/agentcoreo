@@ -18,6 +18,7 @@ class ToolContext:
     workspace: str
     store: Any
     conversation_id: str
+    keys: Any = None
 
 
 @dataclass

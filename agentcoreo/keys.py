@@ -7,7 +7,8 @@ import sys
 from typing import Optional
 
 SERVICE = "agentcoreo"
-ENV = {"anthropic": "AGENTCOREO_ANTHROPIC_API_KEY", "openai_compat": "AGENTCOREO_OPENAI_API_KEY"}
+ENV = {"anthropic": "AGENTCOREO_ANTHROPIC_API_KEY", "openai_compat": "AGENTCOREO_OPENAI_API_KEY",
+       "slack": "AGENTCOREO_SLACK_WEBHOOK", "telegram": "AGENTCOREO_TELEGRAM_TOKEN"}
 
 
 def get_key(provider: str) -> Optional[str]:
