@@ -106,7 +106,7 @@ function renderMessage(m, toolNames) {
     if (m.content) {
       const node = el("div", "msg assistant", m.content);
       const actions = el("div", "actions");
-      if (localVoice()) {
+      if (window.speechSynthesis) {
         const read = el("button", "link", "Read aloud");
         read.type = "button";
         read.onclick = () => readAloud(m.content);
@@ -129,14 +129,17 @@ function renderMessage(m, toolNames) {
   }
 }
 
+if (window.speechSynthesis) speechSynthesis.getVoices(); // voices load in the background; ask early
 // Only a voice that runs on this computer is used, so the text never leaves it.
 function localVoice() {
-  return window.speechSynthesis && speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith(navigator.language.slice(0, 2)));
+  return speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith(navigator.language.slice(0, 2)));
 }
 function readAloud(text) {
   if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+  const voice = localVoice();
+  if (!voice) { showError("There is no voice for your language on this computer."); return; }
   const speech = new SpeechSynthesisUtterance(text);
-  speech.voice = localVoice();
+  speech.voice = voice;
   speechSynthesis.speak(speech);
 }
 

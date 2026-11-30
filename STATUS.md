@@ -16,5 +16,11 @@ Updated 2026-11-29.
   tested only against a local stand-in; nothing was sent to Slack or Telegram. Chrome tests run only with
   `AGENTCOREO_CHROME_TEST=1 ./run-tests.sh`; they passed on 11-29. Seen in a browser: skills, channels, a refused message.
 - **Known limit:** a page opened in Chrome is blocked from the usual local addresses by pattern, not by every possible route.
-- **Next:** V4.
+- **V4 (tag v4.0.0):** goals with a check command, helper agents, brief on demand, read aloud (local voices only),
+  phone layout. Seen in a browser at phone width: a goal run to its passing check, the brief. The phone layout is a
+  narrow window on this computer: the app listens on 127.0.0.1 only, so a real phone cannot open it.
+- **Known limits:** goal runs have no round limit; each check waits for a yes. A helper's approval card does not say it
+  came from a helper. Voice sound was not listened to.
+- **Next:** nothing left in the planned scope that is not blocked. Waiting on the owner: a real-model run, and whether
+  any item in the PLAN.md section 8 table should be unblocked.
 - **Rules:** repo stays private; no paid model calls without showing the cost first; never copy row-bot code.

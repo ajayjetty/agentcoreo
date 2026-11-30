@@ -59,8 +59,10 @@ Paid services bill you for every message.
 | Save a skill | Yes |
 | Open a page in headless Chrome (for pages that need scripts) | Yes |
 | Send a message to your Slack or Telegram | Yes, shows the exact text |
+| Hand a piece of work to a helper | No; each change the helper makes asks |
 
-**Channels** connects a Slack webhook or a Telegram bot for sending only. **Tasks** keeps requests you use often; one runs only when you press Run. Fetching a page refuses
+**Goals** keep going until a check command you choose succeeds; every check asks you. **Brief** shows what is
+open now. **Read aloud** uses only voices on your computer. **Channels** connects a Slack webhook or a Telegram bot for sending only. **Tasks** keeps requests you use often; one runs only when you press Run. Fetching a page refuses
 addresses on this computer or your private network. Word files need macOS.
 
 File tools refuse any path outside the workspace, including through symlinks. Shell commands start in

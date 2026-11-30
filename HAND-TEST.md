@@ -11,9 +11,9 @@ Start: `python3 -m agentcoreo --workspace ~/agentcoreo-workspace` and connect a 
    in the workspace and AgentCoreo says it did not write it. Ask again and click **Yes**: the file exists
    with that text.
 
-3. **Commands show exactly what runs.** Ask: `How many files are in my workspace? Use a command.`
-   Expect: a card shows the exact command (for example `ls | wc -l`). Click Yes. The answer matches
-   what you see in Finder.
+3. **A goal needs proof.** Open Goals. Goal: `Make report.txt`, check: `test -f report.txt`. Send `go`.
+   Expect: each write and each check shows a card. Saying done is not enough: it ends with
+   `Goal reached` only after the check you approved succeeds. Answer No to a check: the goal stays open.
 
 4. **Memory carries over.** Say: `My dog's name is Biscuit.` Open **Memory**: a row shows user, dog
    name, Biscuit. Click **New chat** and ask: `What is my dog called?`
