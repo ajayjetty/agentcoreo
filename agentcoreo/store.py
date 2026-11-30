@@ -40,6 +40,15 @@ CREATE TABLE IF NOT EXISTS facts (
     closed_at REAL
 );
 CREATE INDEX IF NOT EXISTS facts_current ON facts(entity, attribute) WHERE replaced_by IS NULL;
+CREATE TABLE IF NOT EXISTS goals (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversations(id),
+    title TEXT NOT NULL,
+    check_command TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('open', 'passed', 'closed')),
+    created_at REAL NOT NULL,
+    finished_at REAL
+);
 CREATE TABLE IF NOT EXISTS skills (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -362,6 +371,37 @@ class Store:
         with self._lock:
             n = self._db.execute(
                 "UPDATE skills SET closed_at = ? WHERE id = ? AND closed_at IS NULL", (time.time(), skill_id)
+            ).rowcount
+            self._db.commit()
+        return n == 1
+
+    # goals ----------------------------------------------------------------
+    def add_goal(self, title: str, check_command: str) -> Dict[str, Any]:
+        row = {"id": _id(), "conversation_id": self.create_conversation(title)["id"], "title": title,
+               "check_command": check_command, "status": "open", "created_at": time.time(), "finished_at": None}
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO goals VALUES (:id, :conversation_id, :title, :check_command, :status, :created_at, :finished_at)", row
+            )
+            self._db.commit()
+        return row
+
+    def list_goals(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM goals ORDER BY created_at DESC").fetchall()
+        return [dict(r) for r in rows]
+
+    def open_goal(self, conversation_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT * FROM goals WHERE conversation_id = ? AND status = 'open'", (conversation_id,)
+            ).fetchone()
+        return dict(row) if row else None
+
+    def finish_goal(self, goal_id: str, status: str) -> bool:
+        with self._lock:
+            n = self._db.execute(
+                "UPDATE goals SET status = ?, finished_at = ? WHERE id = ? AND status = 'open'", (status, time.time(), goal_id)
             ).rowcount
             self._db.commit()
         return n == 1

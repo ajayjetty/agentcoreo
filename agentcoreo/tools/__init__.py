@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Dict
 
 from .base import CHANGES, READS, Tool, ToolContext, ToolError
+from .delegate import DELEGATE
 from .documents import READ_DOCUMENT, SEARCH_DOCUMENTS
 from .files import READ_FILE, WRITE_FILE
 from .memory import FORGET, RECALL, REMEMBER
@@ -14,7 +15,7 @@ from .skills import SAVE_SKILL, USE_SKILL
 from .web import FETCH_PAGE, WEB_SEARCH
 
 ALL_TOOLS = [READ_FILE, WRITE_FILE, WEB_SEARCH, FETCH_PAGE, RUN_SHELL, REMEMBER, RECALL, FORGET, SEARCH_DOCUMENTS, READ_DOCUMENT,
-             USE_SKILL, SAVE_SKILL, RENDER_PAGE, SEND_MESSAGE]
+             USE_SKILL, SAVE_SKILL, RENDER_PAGE, SEND_MESSAGE, DELEGATE]
 
 
 def tool_map() -> Dict[str, Tool]:

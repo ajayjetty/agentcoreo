@@ -19,6 +19,7 @@ class ToolContext:
     store: Any
     conversation_id: str
     keys: Any = None
+    delegate: Any = None  # runs a task in a helper chat and returns its answer
 
 
 @dataclass

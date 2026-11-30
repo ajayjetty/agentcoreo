@@ -8,13 +8,11 @@ from .base import CHANGES, Tool, ToolError, schema
 TIMEOUT_SECONDS = 300  # a stuck command is stopped; output is never shortened
 
 
-def _run(args, ctx):
-    command = (args.get("command") or "").strip()
-    if not command:
-        raise ToolError("A command is required.")
+def run_command(command, workspace):
+    """Returns the exit code and the full report."""
     try:
         done = subprocess.run(
-            command, shell=True, cwd=ctx.workspace, capture_output=True, text=True, timeout=TIMEOUT_SECONDS
+            command, shell=True, cwd=workspace, capture_output=True, text=True, timeout=TIMEOUT_SECONDS
         )
     except subprocess.TimeoutExpired:
         raise ToolError("The command was stopped after %d seconds." % TIMEOUT_SECONDS) from None
@@ -23,7 +21,14 @@ def _run(args, ctx):
         out += "\n--- output ---\n" + done.stdout
     if done.stderr:
         out += "\n--- errors ---\n" + done.stderr
-    return out
+    return done.returncode, out
+
+
+def _run(args, ctx):
+    command = (args.get("command") or "").strip()
+    if not command:
+        raise ToolError("A command is required.")
+    return run_command(command, ctx.workspace)[1]
 
 
 RUN_SHELL = Tool(

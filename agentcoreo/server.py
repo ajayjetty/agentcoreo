@@ -68,6 +68,10 @@ ROUTES = [
     ("POST", r"/api/skills/([0-9a-f]+)/close", "close_skill"),
     ("GET", r"/api/channels", "list_channels"),
     ("PUT", r"/api/channels", "put_channel"),
+    ("GET", r"/api/goals", "list_goals"),
+    ("POST", r"/api/goals", "add_goal"),
+    ("POST", r"/api/goals/([0-9a-f]+)/close", "close_goal"),
+    ("GET", r"/api/brief", "brief"),
     ("GET", r"/api/search", "search"),
 ]
 
@@ -214,7 +218,12 @@ def make_handler(app: App):
 
             def work():
                 try:
-                    app.agent.run_turn(provider, cid, text, lambda k, d: events.put((k, d)), cancelled)
+                    emit = lambda k, d: events.put((k, d))
+                    goal = app.store.open_goal(cid)
+                    if goal:
+                        app.agent.run_goal(provider, goal, text, emit, cancelled)
+                    else:
+                        app.agent.run_turn(provider, cid, text, emit, cancelled)
                 except Exception as e:  # surfaced to the UI, never swallowed
                     events.put(("error", {"message": "%s: %s" % (type(e).__name__, e)}))
                     events.put(("done", {}))
@@ -356,6 +365,25 @@ def make_handler(app: App):
             if channel == "telegram":
                 app.store.set_settings({"telegram_chat_id": str(body["chat_id"]).strip()})
             self.h_list_channels()
+
+        def h_list_goals(self):
+            self._json(200, app.store.list_goals())
+
+        def h_add_goal(self):
+            self._json(201, app.store.add_goal(*self._texts("title", "check_command")))
+
+        def h_close_goal(self, gid):
+            if not app.store.finish_goal(gid, "closed"):
+                raise HttpError(404, "No open goal with that id.")
+            self._json(200, {"ok": True})
+
+        def h_brief(self):
+            self._json(200, {
+                "waiting": app.gate.pending(),
+                "goals": [g for g in app.store.list_goals() if g["status"] == "open"],
+                "chats": app.store.list_conversations(),
+                "facts": app.store.recall(),
+            })
 
         def h_search(self):
             q = parse_qs(urlparse(self.path).query).get("q", [""])[0]

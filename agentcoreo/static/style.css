@@ -54,3 +54,13 @@ dialog .row { display: flex; justify-content: flex-end; gap: 8px; }
 #conversations a .muted { display: block; overflow: hidden; text-overflow: ellipsis; }
 .entry { display: flex; gap: 8px; align-items: center; }
 .entry span { flex: 1; overflow-wrap: anywhere; }
+dialog { max-height: 88vh; overflow-y: auto; }
+@media (max-width: 700px) {
+  main { min-height: 0; }
+  #sidebar { max-height: 38vh; }
+  .side-foot { flex-wrap: nowrap; overflow-x: auto; }
+  .side-foot button { flex-shrink: 0; }
+  .msg, .tool, .approval { max-width: 100%; }
+  button { min-height: 40px; }
+  input, textarea, select { font-size: 16px; }
+}

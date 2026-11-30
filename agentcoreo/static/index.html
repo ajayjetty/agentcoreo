@@ -13,6 +13,8 @@
     <input id="search" type="search" placeholder="Search chats" aria-label="Search chats">
     <nav id="conversations" aria-label="Conversations"></nav>
     <div class="side-foot">
+      <button id="open-brief">Brief</button>
+      <button id="open-goals">Goals</button>
       <button id="open-documents">Documents</button>
       <button id="open-tasks">Tasks</button>
       <button id="open-skills">Skills</button>
@@ -107,6 +109,27 @@
     </form>
     <p id="channels-error" class="problem" role="alert" hidden></p>
     <div id="channels-list"></div>
+    <form method="dialog" class="row"><button>Close</button></form>
+  </dialog>
+
+  <dialog id="goals">
+    <h2>Goals</h2>
+    <p class="muted">A goal is done when its check command succeeds. The check asks you each time.</p>
+    <form id="goal-form">
+      <label>Goal <input id="goal-title" required></label>
+      <label>Check command <input id="goal-check" required placeholder="for example: test -f report.txt"></label>
+      <div class="row"><button class="primary">Start goal</button></div>
+    </form>
+    <p id="goals-error" class="problem" role="alert" hidden></p>
+    <div id="goals-list"></div>
+    <form method="dialog" class="row"><button>Close</button></form>
+  </dialog>
+
+  <dialog id="brief">
+    <h2>Brief</h2>
+    <p class="muted">Where things stand now.</p>
+    <p id="brief-error" class="problem" role="alert" hidden></p>
+    <div id="brief-list"></div>
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 

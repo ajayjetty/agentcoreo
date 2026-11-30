@@ -106,6 +106,12 @@ function renderMessage(m, toolNames) {
     if (m.content) {
       const node = el("div", "msg assistant", m.content);
       const actions = el("div", "actions");
+      if (localVoice()) {
+        const read = el("button", "link", "Read aloud");
+        read.type = "button";
+        read.onclick = () => readAloud(m.content);
+        actions.append(read);
+      }
       const fork = el("button", "link", "Fork from here");
       fork.type = "button";
       fork.onclick = () => forkAt(m);
@@ -121,6 +127,17 @@ function renderMessage(m, toolNames) {
     d.append(el("pre", "", describeArgs(call) + "\n\n" + m.content));
     box.append(d);
   }
+}
+
+// Only a voice that runs on this computer is used, so the text never leaves it.
+function localVoice() {
+  return window.speechSynthesis && speechSynthesis.getVoices().find((v) => v.localService && v.lang.startsWith(navigator.language.slice(0, 2)));
+}
+function readAloud(text) {
+  if (speechSynthesis.speaking) { speechSynthesis.cancel(); return; }
+  const speech = new SpeechSynthesisUtterance(text);
+  speech.voice = localVoice();
+  speechSynthesis.speak(speech);
 }
 
 function describeArgs(call) {
@@ -191,6 +208,8 @@ async function send(text) {
         renderApproval(data);
       } else if (kind === "error") {
         showError(data.message);
+      } else if (kind === "goal") {
+        $("messages").append(el("div", "muted", data.status === "passed" ? "Goal reached: the check passed." : "Goal still open. Send a message to continue."));
       } else if (kind === "stopped") {
         $("messages").append(el("div", "muted", "Stopped."));
       }
@@ -264,7 +283,7 @@ function newChat() {
   $("input").focus();
 }
 $("new-chat").onclick = newChat;
-setupPanels({ api, getJson, showError, runInNewChat: (text) => { newChat(); return send(text); } });
+setupPanels({ api, getJson, showError, openChat: (id) => { location.hash = id; }, runInNewChat: (text) => { newChat(); return send(text); } });
 $("open-settings").onclick = async () => { await loadSettings(); $("settings").showModal(); };
 $("settings-form").addEventListener("submit", (e) => { if (e.submitter && e.submitter.value === "save") saveSettings(); });
 window.addEventListener("hashchange", () => {

@@ -21,7 +21,7 @@ function toBase64(bytes) {
   return btoa(text);
 }
 
-export function setupPanels({ api, getJson, showError, runInNewChat }) {
+export function setupPanels({ api, getJson, showError, runInNewChat, openChat }) {
   function panel(name, load) {
     const note = $(name + "-error");
     const say = (text) => { note.textContent = text || ""; note.hidden = !text; };
@@ -119,6 +119,43 @@ export function setupPanels({ api, getJson, showError, runInNewChat }) {
       await api("PUT", "/api/channels", { channel: $("channel-kind").value, secret: $("channel-secret").value, chat_id: $("channel-chat").value });
       $("channel-form").reset();
     });
+  });
+  const goals = panel("goals", async (box, act) => {
+    fill(box, await getJson("/api/goals"), "No goals yet.", (g) => {
+      const p = el("p", "entry");
+      p.append(el("span", "", g.title + " (" + g.status + ")"),
+        button("Open", () => { $("goals").close(); openChat(g.conversation_id); }));
+      if (g.status === "open") p.append(button("Close goal", () => act(() => api("POST", "/api/goals/" + g.id + "/close", {}))));
+      return p;
+    });
+  });
+  $("goal-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    goals.act(async () => {
+      const g = await (await api("POST", "/api/goals", { title: $("goal-title").value, check_command: $("goal-check").value })).json();
+      $("goal-form").reset();
+      $("goals").close();
+      openChat(g.conversation_id);
+    });
+  });
+
+  panel("brief", async (box) => {
+    const b = await getJson("/api/brief");
+    box.replaceChildren();
+    const section = (title, items, text, open) => {
+      box.append(el("h3", "", title));
+      if (!items.length) box.append(el("p", "muted", "None."));
+      for (const i of items) {
+        const p = el("p", "entry");
+        p.append(el("span", "", text(i)));
+        if (open) p.append(button("Open", () => { $("brief").close(); openChat(open(i)); }));
+        box.append(p);
+      }
+    };
+    section("Waiting for your yes", b.waiting, (w) => w.tool === "run_shell" ? w.arguments.command : Object.values(w.arguments).join(", "), (w) => w.conversation_id);
+    section("Open goals", b.goals, (g) => g.title, (g) => g.conversation_id);
+    section("Chats", b.chats, (c) => c.title, (c) => c.id);
+    section("Remembered", b.facts, (f) => f.entity + ", " + f.attribute + ": " + value(f));
   });
   return { panel, fill, el, button };
 }

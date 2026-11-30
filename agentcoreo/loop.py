@@ -9,6 +9,7 @@ from .approval import ApprovalGate
 from .providers import Provider, ProviderError
 from .store import Store
 from .tools import CHANGES, Tool, ToolContext, ToolError
+from .tools.shell import run_command
 
 Emit = Callable[[str, Dict[str, Any]], None]
 
@@ -54,10 +55,69 @@ class Agent:
         cancelled: Optional[threading.Event] = None,
     ) -> None:
         cancelled = cancelled or threading.Event()
+        self._turn(provider, conversation_id, user_text, emit, cancelled, self.tools)
+        self._end(emit, cancelled)
+
+    @staticmethod
+    def _end(emit: Emit, cancelled: threading.Event) -> None:
+        if cancelled.is_set():
+            emit("stopped", {})
+        emit("done", {})
+
+    def run_goal(self, provider: Provider, goal: Dict[str, Any], user_text: str, emit: Emit,
+                 cancelled: Optional[threading.Event] = None) -> None:
+        """Work, run the goal's check, and work again on its output until it passes or the user says no or stop.
+
+        The check is a shell command, so every run of it waits at the same gate.
+        """
+        cancelled = cancelled or threading.Event()
+        cid, text = goal["conversation_id"], user_text
+        while self._turn(provider, cid, text, emit, cancelled, self.tools):
+            arguments = {"command": goal["check_command"]}
+            if not self.gate.ask(cid, "run_shell", arguments, lambda a: emit("approval", a), cancelled):
+                self.store.log_tool_run(cid, "run_shell", arguments, CHANGES, "denied", False, "The goal check did not run.")
+                emit("goal", {"status": "waiting"})
+                break
+            try:
+                code, report = run_command(goal["check_command"], self.workspace)
+            except ToolError as e:
+                code, report = -1, str(e)
+            self.store.log_tool_run(cid, "run_shell", arguments, CHANGES, "approved", code == 0, report)
+            if code == 0:
+                self.store.finish_goal(goal["id"], "passed")
+                emit("goal", {"status": "passed"})
+                break
+            text = "The goal's check did not pass.\n" + report
+        self._end(emit, cancelled)
+
+    def _helper(self, provider: Provider, task: str, emit: Emit, cancelled: threading.Event) -> str:
+        """Run a task in its own chat. Only its approval requests reach the user's window."""
+        conv = self.store.create_conversation("Helper: " + " ".join(task.split())[:60])["id"]
+        errors: List[str] = []
+
+        def relay(kind: str, data: Dict[str, Any]) -> None:
+            if kind == "approval":
+                emit(kind, data)
+            elif kind == "error":
+                errors.append(data["message"])
+
+        tools = {n: t for n, t in self.tools.items() if n != "delegate"}
+        finished = self._turn(provider, conv, task, relay, cancelled, tools)
+        if errors:
+            raise ToolError("The helper stopped: " + errors[0])
+        if not finished:
+            raise ToolError("The helper was stopped.")
+        return self.store.messages(conv)[-1]["content"]
+
+    def _turn(self, provider: Provider, conversation_id: str, user_text: str, emit: Emit,
+              cancelled: threading.Event, tools: Dict[str, Tool]) -> bool:
+        """One request through to the answer. True when the model finished; False on an error or stop."""
         saved = self.store.add_message(conversation_id, "user", user_text)
         emit("message", saved)
-        specs = [t.spec() for t in self.tools.values()]
+        specs = [t.spec() for t in tools.values()]
         ctx = ToolContext(self.workspace, self.store, conversation_id, self.keys)
+        if "delegate" in tools:
+            ctx.delegate = lambda task: self._helper(provider, task, emit, cancelled)
         while not cancelled.is_set():
             history = history_for_model(self.store.messages(conversation_id))
             text_parts: List[str] = []
@@ -73,21 +133,20 @@ class Agent:
                         calls.append({"id": ev["id"], "name": ev["name"], "arguments": ev["arguments"]})
             except ProviderError as e:
                 emit("error", {"message": str(e)})
-                return
+                return False
             reply = self.store.add_message(conversation_id, "assistant", "".join(text_parts), calls or None)
             emit("message", reply)
             if not calls:
-                break
+                return not cancelled.is_set()
             for call in calls:
                 # Every call gets a result so the saved history stays valid for the model.
-                result = "Stopped by the user. It did not run." if cancelled.is_set() else self._run_tool(ctx, call, emit, cancelled)
+                result = "Stopped by the user. It did not run." if cancelled.is_set() else self._run_tool(ctx, call, emit, cancelled, tools)
                 emit("message", self.store.add_message(conversation_id, "tool", result, tool_call_id=call["id"]))
-        if cancelled.is_set():
-            emit("stopped", {})
-        emit("done", {})
+        return False
 
-    def _run_tool(self, ctx: ToolContext, call: Dict[str, Any], emit: Emit, cancelled: threading.Event) -> str:
-        tool = self.tools.get(call["name"])
+    def _run_tool(self, ctx: ToolContext, call: Dict[str, Any], emit: Emit, cancelled: threading.Event,
+                  tools: Dict[str, Tool]) -> str:
+        tool = tools.get(call["name"])
         if tool is None:
             return "There is no tool named %s." % call["name"]
         decision = "not_needed"
