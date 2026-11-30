@@ -236,34 +236,6 @@ async function saveSettings() {
 
 $("search").addEventListener("input", () => searchChats().catch((e) => showError(e.message)));
 
-async function showDocuments() {
-  const documents = await getJson("/api/documents");
-  const box = $("document-list");
-  box.replaceChildren();
-  if (!documents.length) box.append(el("p", "muted", "No documents yet."));
-  for (const d of documents) box.append(el("p", "", d.name));
-  if (!$("documents").open) $("documents").showModal();
-}
-
-async function addDocuments() {
-  const note = $("document-error");
-  const problems = [];
-  for (const file of $("document-files").files) {
-    try {
-      const content = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
-      await api("POST", "/api/documents", { name: file.name, content });
-    } catch (e) {
-      problems.push(file.name + ": " + (e instanceof TypeError ? "this is not a text file." : e.message));
-    }
-  }
-  $("document-files").value = "";
-  note.textContent = problems.join(" ");
-  note.hidden = !problems.length;
-  await showDocuments();
-}
-$("open-documents").onclick = () => showDocuments().catch((e) => showError(e.message));
-$("document-files").addEventListener("change", addDocuments);
-
 // wiring --------------------------------------------------------------------
 $("composer").addEventListener("submit", (e) => {
   e.preventDefault();

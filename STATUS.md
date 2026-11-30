@@ -4,16 +4,13 @@ Updated 2026-11-29.
 
 - **What it is:** a local AI assistant that asks before it changes anything. Private repo
   `ajayjetty/agentcoreo`; folder `~/Desktop/Claude Projects/AgentCoreo`.
-- **Done:** V1 as scoped in PLAN.md section 3. Python 3.9+ standard library only, no build step.
-  42 tests pass on a fake model (`python3 -m unittest discover -s tests -t .` and
-  `node --test tests/js/sse.test.mjs`).
-- **Not yet done:** a run against a real model (needs an API key or Ollama); the 5 cases in HAND-TEST.md.
-- **V2 started:** chat search (sidebar box, `/api/search`, SQLite full-text; older databases are indexed on open).
-- **Fixed 11-29:** closing the window while a yes or no was waiting was not noticed; it now counts as no within seconds.
-- **Documents (V2):** add UTF-8 text files in the app; `search_documents` and `read_document` tools. Word search
-  only: no meaning-based (embedding) search and no PDF or Word files, both need packages.
-- **Fixed 11-29:** after Stop, tools still waiting in the same step do not run.
-- **Seen in a browser (fake model):** approval card and Yes, document add and refusal, chat search.
-- **Known limits:** fetch_page runs without asking and can reach any address, including this computer's own.
-- **Next:** scheduled tasks, then memory view (PLAN.md section 8); hand tests with a real model.
+- **How to check:** `./run-tests.sh` (fake model, no network, no cost).
+- **V1 (tag v1.0.0, on a9e3a89, which already includes chat search and text documents):** chat, 3 model
+  services, files, web, shell, typed memory, one approval gate.
+- **V2 (tag v2.0.0):** chat search, documents (text, Word, RTF, OpenDocument), memory history and forget, saved
+  tasks run by a click, private addresses refused when fetching. Seen in a browser: tasks, documents, memory dialog.
+- **Blocked or left out:** see the table in PLAN.md section 8. Real-model run: needs a key or Ollama and the owner's yes.
+- **Known limits:** public pages are fetched without asking, so a link the model writes can carry text outward;
+  document search matches words, not meaning; a page reload stops the running answer.
+- **Next:** V3.
 - **Rules:** repo stays private; no paid model calls without showing the cost first; never copy row-bot code.

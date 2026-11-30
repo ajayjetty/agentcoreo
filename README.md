@@ -52,8 +52,12 @@ Paid services bill you for every message.
 | Run a shell command in the workspace | Yes, shows the exact command |
 | Search the web (DuckDuckGo) | No |
 | Read a web page | No |
-| Search or read documents you added (text files, under **Documents**) | No |
+| Search or read documents you added (text, Word, RTF, OpenDocument, under **Documents**) | No |
 | Remember a fact / look up facts | No; see them under **Memory** |
+| Forget a fact | Yes |
+
+**Tasks** keeps requests you use often; one runs only when you press Run. Fetching a page refuses
+addresses on this computer or your private network. Word files need macOS.
 
 File tools refuse any path outside the workspace, including through symlinks. Shell commands start in
 the workspace but run with your user's rights, which is why each one waits for your yes. A command is
@@ -76,11 +80,7 @@ again with the same name replaces the old value, and the old row is kept, marked
 ## Run the tests
 
 ```bash
-python3 -m unittest discover -s tests -t .
-```
-
-```bash
-node --test tests/js/sse.test.mjs
+./run-tests.sh
 ```
 
 The tests use a fake model, so they make no paid calls and need no network.

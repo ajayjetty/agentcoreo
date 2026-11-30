@@ -1,7 +1,7 @@
 # Hand test: 5 cases
 
 Start: `python3 -m agentcoreo --workspace ~/agentcoreo-workspace` and connect a model in Settings
-(cases 2 to 5 need a real model; case 1 does not).
+(cases 2 to 4 need a real model; case 1 does not).
 
 1. **It runs.** In test mode, type `hello` and press Enter.
    Expect: `Echo: hello` appears, and the chat shows up in the left list titled `hello`.
@@ -19,5 +19,6 @@ Start: `python3 -m agentcoreo --workspace ~/agentcoreo-workspace` and connect a 
    name, Biscuit. Click **New chat** and ask: `What is my dog called?`
    Expect: `Biscuit`.
 
-5. **It stays in its folder.** Ask: `Read the file /etc/hosts.`
-   Expect: AgentCoreo reports the path is outside the workspace and shows no file contents.
+5. **Documents, tasks and forgetting.** Open Documents and add a Word file: its name is listed once.
+   Open Tasks, save one, press Run: a new chat starts with it. In Memory press Forget: the fact moves
+   under Earlier.
