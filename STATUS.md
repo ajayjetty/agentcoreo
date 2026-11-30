@@ -75,4 +75,4 @@ Updated 2026-11-29.
 | Dictation | Accepting that audio goes to an outside service |
 | Real Slack or Telegram send | Yes and a channel |
 
-- **Rules:** repo stays private; no paid model calls without showing the cost first; never copy row-bot code.
+- **Rules:** no GitHub Actions, ever (owner, 11-30): no workflow files, no triggers, never cite CI; checks run on the laptop with `./run-tests.sh`, one heavy job at a time, 3 cores, nice 19, 4 GB. repo stays private; no paid model calls without showing the cost first; never copy row-bot code.
