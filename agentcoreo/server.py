@@ -1,6 +1,7 @@
 """Local HTTP server: the web UI, a small JSON API, and a streamed reply per message (server-sent events)."""
 from __future__ import annotations
 
+import base64
 import json
 import mimetypes
 import os
@@ -12,6 +13,7 @@ from typing import Any, Callable, Dict, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
 from . import keys
+from .convert import ConvertError, to_text
 from .approval import ApprovalGate
 from .loop import Agent
 from .providers import PROVIDERS, Provider, ProviderError, build_provider
@@ -56,6 +58,11 @@ ROUTES = [
     ("GET", r"/api/facts", "list_facts"),
     ("GET", r"/api/documents", "list_documents"),
     ("POST", r"/api/documents", "add_document"),
+    ("GET", r"/api/facts/history", "fact_history"),
+    ("POST", r"/api/facts/([0-9a-f]+)/forget", "forget_fact"),
+    ("GET", r"/api/tasks", "list_tasks"),
+    ("POST", r"/api/tasks", "add_task"),
+    ("POST", r"/api/tasks/([0-9a-f]+)/close", "close_task"),
     ("GET", r"/api/search", "search"),
 ]
 
@@ -276,9 +283,40 @@ def make_handler(app: App):
         def h_add_document(self):
             body = self._body()
             name, content = body.get("name"), body.get("content")
+            if isinstance(name, str) and isinstance(body.get("base64"), str):
+                try:
+                    content = to_text(name, base64.b64decode(body["base64"], validate=True))
+                except (ConvertError, ValueError) as e:
+                    raise HttpError(400, str(e)) from None
             if not isinstance(name, str) or not name.strip() or not isinstance(content, str) or not content.strip():
                 raise HttpError(400, "A document needs a name and some text.")
             self._json(201, app.store.add_document(name.strip(), content))
+
+        def h_fact_history(self):
+            self._json(200, app.store.fact_history())
+
+        def h_forget_fact(self, fid):
+            if not app.store.forget(fid):
+                raise HttpError(404, "No current fact with that id.")
+            self._json(200, {"ok": True})
+
+        def _texts(self, *names: str) -> Tuple[str, ...]:
+            body = self._body()
+            values = tuple(body.get(n).strip() if isinstance(body.get(n), str) else "" for n in names)
+            if not all(values):
+                raise HttpError(400, "Fill in: %s." % ", ".join(names))
+            return values
+
+        def h_list_tasks(self):
+            self._json(200, app.store.list_tasks())
+
+        def h_add_task(self):
+            self._json(201, app.store.add_task(*self._texts("title", "prompt")))
+
+        def h_close_task(self, tid):
+            if not app.store.close_task(tid):
+                raise HttpError(404, "No such task.")
+            self._json(200, {"ok": True})
 
         def h_search(self):
             q = parse_qs(urlparse(self.path).query).get("q", [""])[0]

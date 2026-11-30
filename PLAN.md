@@ -141,13 +141,30 @@ About one week for V1 as scoped above: 2 days backend loop, providers, store; 1 
 gate; 2 days frontend; 1 day packaging, tests, a real run on this Mac. It holds only if scope
 stays at section 3. Model calls during the build use a local model or the owner's approved key.
 
-## 8. After V1
+## 8. V2 to V4 scope
 
-- **V2:** memory graph view, document upload and search (local embeddings), scheduled tasks,
-  conversation search, subscription sign-in for providers.
-- **V3:** channels as plugins (Telegram, Slack first), browser tool, skills users create, a
-  desktop shell.
-- **V4:** agents with goals and checks, proactive brief, voice, phone layout, optional server mode.
+Every version keeps: one approval gate, 127.0.0.1 only, standard library only, no regex deciding meaning.
+
+- **V2, knows your things:** chat search; documents (text, plus Word, RTF and OpenDocument on macOS);
+  memory view with history and forget (rows are closed, never deleted); saved tasks run by a click;
+  page fetching refuses addresses on this computer or private network.
+- **V3, reaches further:** skills (reusable instructions, written by the user or proposed by the model
+  through the gate); rendering of pages that need JavaScript (headless Chrome, asks first); sending one
+  message to Slack or Telegram, only after a yes on the exact text.
+- **V4, works toward a result:** goals with a check command that must pass; delegating a piece to a
+  helper agent through the same gate; a brief shown on demand; read aloud; phone layout.
+
+Not built, and why:
+
+| Item | Reason |
+|---|---|
+| Scheduled tasks, timed or background brief, polling channels for incoming messages | Owner rule: no schedulers, ever |
+| Server mode | Contradicts the 127.0.0.1 rule |
+| Meaning-based search | Needs an embedding model download |
+| PDF reading, desktop shell | Need packages |
+| Subscription sign-in | Needs a real account; row-bot shows these flows break |
+| Dictation | Chrome sends the audio to an outside service |
+| Full browser control (clicking, forms) | Not attempted; V3 renders pages only |
 
 ## Corrections (2026-11-29)
 

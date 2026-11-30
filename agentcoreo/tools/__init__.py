@@ -6,11 +6,11 @@ from typing import Dict
 from .base import CHANGES, READS, Tool, ToolContext, ToolError
 from .documents import READ_DOCUMENT, SEARCH_DOCUMENTS
 from .files import READ_FILE, WRITE_FILE
-from .memory import RECALL, REMEMBER
+from .memory import FORGET, RECALL, REMEMBER
 from .shell import RUN_SHELL
 from .web import FETCH_PAGE, WEB_SEARCH
 
-ALL_TOOLS = [READ_FILE, WRITE_FILE, WEB_SEARCH, FETCH_PAGE, RUN_SHELL, REMEMBER, RECALL, SEARCH_DOCUMENTS, READ_DOCUMENT]
+ALL_TOOLS = [READ_FILE, WRITE_FILE, WEB_SEARCH, FETCH_PAGE, RUN_SHELL, REMEMBER, RECALL, FORGET, SEARCH_DOCUMENTS, READ_DOCUMENT]
 
 
 def tool_map() -> Dict[str, Tool]:

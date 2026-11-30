@@ -36,9 +36,17 @@ CREATE TABLE IF NOT EXISTS facts (
     unit TEXT,
     source_conversation_id TEXT,
     created_at REAL NOT NULL,
-    replaced_by TEXT
+    replaced_by TEXT,
+    closed_at REAL
 );
 CREATE INDEX IF NOT EXISTS facts_current ON facts(entity, attribute) WHERE replaced_by IS NULL;
+CREATE TABLE IF NOT EXISTS saved_tasks (
+    id TEXT PRIMARY KEY,
+    title TEXT NOT NULL,
+    prompt TEXT NOT NULL,
+    created_at REAL NOT NULL,
+    closed_at REAL
+);
 CREATE TABLE IF NOT EXISTS tool_runs (
     id TEXT PRIMARY KEY,
     conversation_id TEXT NOT NULL,
@@ -89,6 +97,9 @@ class Store:
         with self._lock:
             self._db.execute("PRAGMA foreign_keys = ON")
             self._db.executescript(SCHEMA)
+            columns = {r["name"] for r in self._db.execute("PRAGMA table_info(facts)")}
+            if "closed_at" not in columns:  # databases made before V2
+                self._db.execute("ALTER TABLE facts ADD COLUMN closed_at REAL")
             self._db.commit()
 
     def close(self) -> None:
@@ -258,6 +269,7 @@ class Store:
             "source_conversation_id": source_conversation_id,
             "created_at": time.time(),
             "replaced_by": None,
+            "closed_at": None,
         }
         with self._lock:
             self._db.execute(
@@ -266,14 +278,14 @@ class Store:
             )
             self._db.execute(
                 "INSERT INTO facts VALUES (:id, :entity, :attribute, :value_text, :value_number, :unit,"
-                " :source_conversation_id, :created_at, :replaced_by)",
+                " :source_conversation_id, :created_at, :replaced_by, :closed_at)",
                 row,
             )
             self._db.commit()
         return row
 
     def recall(self, entity: Optional[str] = None, attribute: Optional[str] = None) -> List[Dict[str, Any]]:
-        sql = "SELECT * FROM facts WHERE replaced_by IS NULL"
+        sql = "SELECT * FROM facts WHERE replaced_by IS NULL AND closed_at IS NULL"
         args: List[Any] = []
         if entity:
             sql += " AND entity = ? COLLATE NOCASE"
@@ -285,6 +297,42 @@ class Store:
         with self._lock:
             rows = self._db.execute(sql, args).fetchall()
         return [dict(r) for r in rows]
+
+    def forget(self, fact_id: str) -> bool:
+        """Close a current fact. The row is kept."""
+        with self._lock:
+            n = self._db.execute(
+                "UPDATE facts SET closed_at = ? WHERE id = ? AND closed_at IS NULL AND replaced_by IS NULL",
+                (time.time(), fact_id),
+            ).rowcount
+            self._db.commit()
+        return n == 1
+
+    def fact_history(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM facts ORDER BY entity, attribute, created_at DESC").fetchall()
+        return [dict(r) for r in rows]
+
+    # saved tasks ----------------------------------------------------------
+    def add_task(self, title: str, prompt: str) -> Dict[str, Any]:
+        row = {"id": _id(), "title": title, "prompt": prompt, "created_at": time.time(), "closed_at": None}
+        with self._lock:
+            self._db.execute("INSERT INTO saved_tasks VALUES (:id, :title, :prompt, :created_at, :closed_at)", row)
+            self._db.commit()
+        return row
+
+    def list_tasks(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM saved_tasks WHERE closed_at IS NULL ORDER BY created_at").fetchall()
+        return [dict(r) for r in rows]
+
+    def close_task(self, task_id: str) -> bool:
+        with self._lock:
+            n = self._db.execute(
+                "UPDATE saved_tasks SET closed_at = ? WHERE id = ? AND closed_at IS NULL", (time.time(), task_id)
+            ).rowcount
+            self._db.commit()
+        return n == 1
 
     # tool runs -----------------------------------------------------------
     def log_tool_run(

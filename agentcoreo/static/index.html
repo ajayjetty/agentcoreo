@@ -14,6 +14,7 @@
     <nav id="conversations" aria-label="Conversations"></nav>
     <div class="side-foot">
       <button id="open-documents">Documents</button>
+      <button id="open-tasks">Tasks</button>
       <button id="open-memory">Memory</button>
       <button id="open-settings">Settings</button>
     </div>
@@ -51,17 +52,34 @@
 
   <dialog id="documents">
     <h2>Documents</h2>
-    <p class="muted">Text files AgentCoreo can search and read.</p>
-    <label>Add text files <input id="document-files" type="file" multiple></label>
-    <p id="document-error" role="alert" hidden></p>
-    <div id="document-list"></div>
+    <p class="muted">Text, Word, RTF and OpenDocument files AgentCoreo can search and read.</p>
+    <label>Add files <input id="document-files" type="file" multiple></label>
+    <p id="document-problems" class="problem" role="alert"></p>
+    <p id="documents-error" class="problem" role="alert" hidden></p>
+    <div id="documents-list"></div>
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 
   <dialog id="memory">
-    <h2>What AgentCoreo remembers</h2>
-    <div id="facts"></div>
+    <h2>Memory</h2>
+    <p class="muted">What AgentCoreo remembers.</p>
+    <p id="memory-error" class="problem" role="alert" hidden></p>
+    <div id="memory-list"></div>
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
+
+  <dialog id="tasks">
+    <h2>Saved tasks</h2>
+    <p class="muted">Requests you use often. A task runs only when you press Run.</p>
+    <form id="task-form">
+      <label>Name <input id="task-title" required></label>
+      <label>Request <textarea id="task-prompt" rows="3" required></textarea></label>
+      <div class="row"><button class="primary">Save task</button></div>
+    </form>
+    <p id="tasks-error" class="problem" role="alert" hidden></p>
+    <div id="tasks-list"></div>
+    <form method="dialog" class="row"><button>Close</button></form>
+  </dialog>
+
 </body>
 </html>

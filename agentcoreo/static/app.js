@@ -1,14 +1,15 @@
 import { readSse } from "./sse.js";
+import { setupPanels } from "./panels.js";
 
 const $ = (id) => document.getElementById(id);
 const state = { current: null, streamingEl: null, running: false };
 
 const TOOL_LABELS = {
   read_file: "Read a file", write_file: "Write a file", web_search: "Searched the web",
-  fetch_page: "Read a web page", run_shell: "Ran a command", remember: "Saved to memory", recall: "Checked memory",
+  fetch_page: "Read a web page", run_shell: "Ran a command", remember: "Saved to memory", recall: "Checked memory", forget: "Forgot a fact",
   search_documents: "Searched documents", read_document: "Read a document",
 };
-const ASK_LABELS = { write_file: "AgentCoreo wants to write this file", run_shell: "AgentCoreo wants to run this command" };
+const ASK_LABELS = { write_file: "AgentCoreo wants to write this file", run_shell: "AgentCoreo wants to run this command", forget: "AgentCoreo wants to forget this fact" };
 
 async function api(method, path, body) {
   const res = await fetch(path, {
@@ -71,6 +72,7 @@ async function searchChats() {
 
 async function openConversation(id) {
   state.current = id;
+  state.streamingEl = null;
   showError("");
   const conv = await getJson("/api/conversations/" + id);
   $("chat-title").textContent = conv.title;
@@ -191,8 +193,7 @@ async function send(text) {
   } catch (e) {
     showError(e.message);
   } finally {
-    state.streamingEl = null;
-    setRunning(false);
+    if (state.current === id) { state.streamingEl = null; setRunning(false); }
     const list = await loadConversations();
     const conv = list.find((c) => c.id === id);
     if (conv && state.current === id) $("chat-title").textContent = conv.title;
@@ -231,24 +232,6 @@ async function saveSettings() {
   if ($("s-key").value) body.api_key = $("s-key").value;
   try { await api("PUT", "/api/settings", body); await loadSettings(); }
   catch (e) { showError(e.message); }
-}
-
-async function showMemory() {
-  const facts = await getJson("/api/facts");
-  const box = $("facts");
-  box.replaceChildren();
-  if (!facts.length) { box.append(el("p", "muted", "Nothing saved yet.")); }
-  else {
-    const table = el("table");
-    for (const f of facts) {
-      const tr = el("tr");
-      const value = [f.value_text, f.value_number === null ? null : String(f.value_number), f.unit].filter(Boolean).join(" ");
-      tr.append(el("td", "", f.entity), el("td", "", f.attribute), el("td", "", value));
-      table.append(tr);
-    }
-    box.append(table);
-  }
-  $("memory").showModal();
 }
 
 $("search").addEventListener("input", () => searchChats().catch((e) => showError(e.message)));
@@ -292,17 +275,21 @@ $("input").addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("composer").requestSubmit(); }
 });
 $("stop").onclick = () => state.current && api("POST", "/api/conversations/" + state.current + "/stop", {});
-$("new-chat").onclick = () => {
+function newChat() {
   state.current = null;
+  state.streamingEl = null;
+  setRunning(false);
+  showError("");
   history.replaceState(null, "", "#");
   $("messages").replaceChildren();
   $("chat-title").textContent = "New chat";
   loadConversations();
   $("input").focus();
-};
+}
+$("new-chat").onclick = newChat;
+setupPanels({ api, getJson, showError, runInNewChat: (text) => { newChat(); return send(text); } });
 $("open-settings").onclick = async () => { await loadSettings(); $("settings").showModal(); };
 $("settings-form").addEventListener("submit", (e) => { if (e.submitter && e.submitter.value === "save") saveSettings(); });
-$("open-memory").onclick = showMemory;
 window.addEventListener("hashchange", () => {
   const id = location.hash.slice(1);
   if (id && id !== state.current) openConversation(id).catch((e) => showError(e.message));

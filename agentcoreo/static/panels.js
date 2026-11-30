@@ -1,0 +1,95 @@
+// The side dialogs: documents, memory, saved tasks.
+const $ = (id) => document.getElementById(id);
+
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function button(label, action) {
+  const b = el("button", "", label);
+  b.type = "button";
+  b.onclick = action;
+  return b;
+}
+
+function toBase64(bytes) {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(text);
+}
+
+export function setupPanels({ api, getJson, showError, runInNewChat }) {
+  function panel(name, load) {
+    const note = $(name + "-error");
+    const say = (text) => { note.textContent = text || ""; note.hidden = !text; };
+    const refresh = () => load($(name + "-list"), act);
+    // Runs an action, then shows the list again; a fault is shown inside the dialog.
+    async function act(work) {
+      try { say(""); await work(); await refresh(); } catch (e) { say(e.message); }
+    }
+    $("open-" + name).onclick = async () => {
+      try { say(""); await refresh(); $(name).showModal(); } catch (e) { showError(e.message); }
+    };
+    return { act, say };
+  }
+
+  function fill(box, items, empty, row) {
+    box.replaceChildren();
+    if (!items.length) box.append(el("p", "muted", empty));
+    for (const item of items) box.append(row(item));
+  }
+
+  const documents = panel("documents", async (box) => {
+    fill(box, await getJson("/api/documents"), "No documents yet.", (d) => el("p", "", d.name));
+  });
+  $("document-files").addEventListener("change", () => documents.act(async () => {
+    const problems = [];
+    for (const file of $("document-files").files) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      try { await api("POST", "/api/documents", { name: file.name, base64: toBase64(bytes) }); }
+      catch (e) { problems.push(e.message); }
+    }
+    $("document-files").value = "";
+    $("document-problems").textContent = problems.join(" ");
+  }));
+
+  const value = (f) => [f.value_text, f.value_number === null ? null : String(f.value_number), f.unit].filter(Boolean).join(" ");
+  const memory = panel("memory", async (box, act) => {
+    const all = await getJson("/api/facts/history");
+    const now = all.filter((f) => !f.replaced_by && !f.closed_at);
+    const past = all.filter((f) => f.replaced_by || f.closed_at);
+    fill(box, now, "Nothing saved yet.", (f) => {
+      const p = el("p", "entry");
+      p.append(el("span", "", f.entity + ", " + f.attribute + ": " + value(f)),
+        button("Forget", () => act(() => api("POST", "/api/facts/" + f.id + "/forget", {}))));
+      return p;
+    });
+    if (past.length) {
+      const d = el("details", "muted");
+      d.append(el("summary", "", "Earlier"));
+      for (const f of past) d.append(el("p", "", f.entity + ", " + f.attribute + ": " + value(f) + (f.closed_at ? " (forgotten)" : " (replaced)")));
+      box.append(d);
+    }
+  });
+
+  const tasks = panel("tasks", async (box, act) => {
+    fill(box, await getJson("/api/tasks"), "No saved tasks yet.", (t) => {
+      const p = el("p", "entry");
+      p.append(el("span", "", t.title),
+        button("Run", () => { $("tasks").close(); runInNewChat(t.prompt); }),
+        button("Remove", () => act(() => api("POST", "/api/tasks/" + t.id + "/close", {}))));
+      return p;
+    });
+  });
+  $("task-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    tasks.act(async () => {
+      await api("POST", "/api/tasks", { title: $("task-title").value, prompt: $("task-prompt").value });
+      $("task-form").reset();
+    });
+  });
+  return { panel, fill, el, button };
+}

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import json
 
-from .base import READS, Tool, ToolError, schema
+from .base import CHANGES, READS, Tool, ToolError, schema
 
 
 def _remember(args, ctx):
@@ -22,9 +22,23 @@ def _recall(args, ctx):
     facts = ctx.store.recall(args.get("entity"), args.get("attribute"))
     if not facts:
         return "No facts on file for that."
-    keep = ("entity", "attribute", "value_text", "value_number", "unit")
+    keep = ("id", "entity", "attribute", "value_text", "value_number", "unit")
     return json.dumps([{k: f[k] for k in keep if f[k] is not None} for f in facts], indent=1)
 
+
+def _forget(args, ctx):
+    if not ctx.store.forget(args.get("fact_id") or ""):
+        raise ToolError("No current fact with that id.")
+    return "Forgotten."
+
+
+FORGET = Tool(
+    name="forget",
+    description="Close a saved fact so it is no longer used, by the id from recall. The user is asked first.",
+    parameters=schema({"fact_id": {"type": "string"}}, ["fact_id"]),
+    kind=CHANGES,
+    run=_forget,
+)
 
 REMEMBER = Tool(
     name="remember",

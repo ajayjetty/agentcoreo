@@ -1,6 +1,11 @@
 """Search the web and fetch a page as plain text."""
 from __future__ import annotations
 
+import http.client
+import ipaddress
+import socket
+import ssl
+import urllib.error
 import urllib.parse
 import urllib.request
 from html.parser import HTMLParser
@@ -13,14 +18,59 @@ SKIP_TAGS = {"script", "style", "noscript", "svg", "head", "template"}
 BLOCK_TAGS = {"p", "div", "br", "li", "tr", "h1", "h2", "h3", "h4", "h5", "h6", "section", "article", "pre"}
 
 
+def public_address(host: str, port: int) -> str:
+    """Look the host up once and return an address to connect to, refusing anything not on the public internet."""
+    try:
+        infos = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    except (OSError, UnicodeError):
+        raise ToolError("Could not find the address of %s." % host) from None
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        ip = getattr(ip, "ipv4_mapped", None) or ip
+        if not ip.is_global or ip.is_multicast:
+            raise ToolError("%s is on this computer or a private network, so it was not opened." % host)
+    return infos[0][4][0]
+
+
+class _HTTP(http.client.HTTPConnection):
+    def connect(self):
+        self.sock = socket.create_connection((public_address(self.host, self.port), self.port), self.timeout)
+
+
+class _HTTPS(http.client.HTTPSConnection):
+    def connect(self):
+        raw = socket.create_connection((public_address(self.host, self.port), self.port), self.timeout)
+        self.sock = ssl.create_default_context().wrap_socket(raw, server_hostname=self.host)
+
+
+class _HTTPHandler(urllib.request.HTTPHandler):
+    def http_open(self, req):
+        return self.do_open(_HTTP, req)
+
+
+class _HTTPSHandler(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_HTTPS, req)
+
+
+# No proxy and no ftp or file handlers: every request and redirect goes through the check above.
+_opener = urllib.request.OpenerDirector()
+for _h in (_HTTPHandler, _HTTPSHandler, urllib.request.HTTPRedirectHandler,
+           urllib.request.HTTPDefaultErrorHandler, urllib.request.HTTPErrorProcessor):
+    _opener.add_handler(_h())
+
+
 def _get(url: str, timeout: float = 30) -> str:
     if not url.startswith(("http://", "https://")):
         raise ToolError("Only http and https links can be fetched.")
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with _opener.open(req, timeout=timeout) as resp:
             charset = resp.headers.get_content_charset() or "utf-8"
-            return resp.read().decode(charset, "replace")
+            try:
+                return resp.read().decode(charset, "replace")
+            except LookupError:
+                raise ToolError("The page uses an unknown text encoding: %s" % charset) from None
     except urllib.error.HTTPError as e:
         raise ToolError("The page answered HTTP %s." % e.code) from None
     except urllib.error.URLError as e:
