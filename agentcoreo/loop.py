@@ -119,23 +119,37 @@ class Agent:
         ctx = ToolContext(self.workspace, self.store, conversation_id, self.keys)
         if "delegate" in tools:
             ctx.delegate = lambda task: self._helper(provider, task, emit, cancelled)
+        # One prompt for the whole turn, and the model's own reasoning handed back between its tool steps.
+        prompt = self.system_prompt()
+        reasoning: Dict[str, List[Dict[str, Any]]] = {}
         while not cancelled.is_set():
-            history = history_for_model(self.store.messages(conversation_id))
+            saved_messages = self.store.messages(conversation_id)
+            history = history_for_model(saved_messages)
+            for item, m in zip(history, saved_messages):
+                if m["id"] in reasoning:
+                    item["reasoning"] = reasoning[m["id"]]
+            blocks: List[Dict[str, Any]] = []
             text_parts: List[str] = []
             calls: List[Dict[str, Any]] = []
             try:
-                for ev in provider.stream(self.system_prompt(), history, specs):
+                for ev in provider.stream(prompt, history, specs):
                     if cancelled.is_set():
                         break
                     if ev["type"] == "text":
                         text_parts.append(ev["text"])
                         emit("text", {"text": ev["text"]})
+                    elif ev["type"] == "reasoning":
+                        blocks.append(ev["block"])
+                    elif ev["type"] == "usage":
+                        self.store.log_usage(conversation_id, provider.name, getattr(provider, "model", ""), ev)
                     elif ev["type"] == "tool_call":
                         calls.append({"id": ev["id"], "name": ev["name"], "arguments": ev["arguments"]})
             except ProviderError as e:
                 emit("error", {"message": str(e)})
                 return False
             reply = self.store.add_message(conversation_id, "assistant", "".join(text_parts), calls or None)
+            if blocks:
+                reasoning[reply["id"]] = blocks
             emit("message", reply)
             if not calls:
                 return not cancelled.is_set()

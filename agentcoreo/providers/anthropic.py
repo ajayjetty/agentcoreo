@@ -7,13 +7,20 @@ from typing import Any, Dict, Iterator, List
 from .base import Provider, ProviderError, post_lines, sse_data
 
 
+STOPPED = {
+    "max_tokens": "The answer was cut off: it reached the model's length limit.",
+    "model_context_window_exceeded": "The answer was cut off: this chat is longer than the model can read.",
+    "refusal": "The model declined to answer this.",
+}
+
+
 def to_anthropic(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     for m in messages:
         if m["role"] == "user":
             out.append({"role": "user", "content": [{"type": "text", "text": m["content"]}]})
         elif m["role"] == "assistant":
-            blocks: List[Dict[str, Any]] = []
+            blocks: List[Dict[str, Any]] = list(m.get("reasoning") or [])
             if m.get("content"):
                 blocks.append({"type": "text", "text": m["content"]})
             for c in m.get("tool_calls") or []:
@@ -31,20 +38,42 @@ def to_anthropic(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 def parse_anthropic_stream(payloads: Iterator[str]) -> Iterator[Dict[str, Any]]:
     tool: Dict[str, Any] = {}
+    reasoning: Dict[str, Any] = {}
+    usage: Dict[str, int] = {}
     for payload in payloads:
         ev = json.loads(payload)
         kind = ev.get("type")
         if kind == "content_block_start" and ev["content_block"]["type"] == "tool_use":
             tool = {"id": ev["content_block"]["id"], "name": ev["content_block"]["name"], "json": ""}
+        elif kind == "content_block_start" and ev["content_block"]["type"] in ("thinking", "redacted_thinking"):
+            reasoning = dict(ev["content_block"])
+        elif kind in ("message_start", "message_delta"):
+            counts = ((ev.get("message") or {}) if kind == "message_start" else ev).get("usage") or {}
+            usage.update({k: v for k, v in counts.items() if k.endswith("_tokens") and isinstance(v, int)})
+            reason = (ev.get("delta") or {}).get("stop_reason")
+            if reason:
+                yield dict({"type": "usage"}, **usage)
+            if reason in STOPPED:
+                raise ProviderError(STOPPED[reason])
         elif kind == "content_block_delta":
             d = ev["delta"]
             if d["type"] == "text_delta":
                 yield {"type": "text", "text": d["text"]}
+            elif d["type"] == "thinking_delta" and reasoning:
+                reasoning["thinking"] += d["thinking"]
+            elif d["type"] == "signature_delta" and reasoning:
+                reasoning["signature"] = d["signature"]
             elif d["type"] == "input_json_delta" and tool:
                 tool["json"] += d["partial_json"]
+        elif kind == "content_block_stop" and reasoning:
+            yield {"type": "reasoning", "block": reasoning}
+            reasoning = {}
         elif kind == "content_block_stop" and tool:
-            yield {"type": "tool_call", "id": tool["id"], "name": tool["name"],
-                   "arguments": json.loads(tool["json"] or "{}")}
+            try:
+                arguments = json.loads(tool["json"] or "{}")
+            except ValueError:
+                raise ProviderError("The model sent a broken tool request. Send your message again.") from None
+            yield {"type": "tool_call", "id": tool["id"], "name": tool["name"], "arguments": arguments}
             tool = {}
         elif kind == "error":
             raise ProviderError(ev.get("error", {}).get("message", "model error"))
@@ -53,7 +82,7 @@ def parse_anthropic_stream(payloads: Iterator[str]) -> Iterator[Dict[str, Any]]:
 class AnthropicProvider(Provider):
     name = "anthropic"
 
-    def __init__(self, api_key: str, model: str, base_url: str = "https://api.anthropic.com", max_tokens: int = 8192):
+    def __init__(self, api_key: str, model: str, base_url: str = "https://api.anthropic.com", max_tokens: int = 64000):
         self.api_key, self.model, self.base_url, self.max_tokens = api_key, model, base_url.rstrip("/"), max_tokens
 
     def stream(self, system, messages, tools):

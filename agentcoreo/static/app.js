@@ -224,6 +224,7 @@ async function send(text) {
       } else if (kind === "goal") {
         $("messages").append(el("div", "muted", data.status === "passed" ? "Goal reached: the check passed." : "Goal still open. Send a message to continue."));
       } else if (kind === "stopped") {
+        for (const row of document.querySelectorAll(".approval .row")) row.replaceWith(el("span", "muted", "Stopped. It did not run."));
         $("messages").append(el("div", "muted", "Stopped."));
       }
     });

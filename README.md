@@ -35,7 +35,7 @@ Click **Settings** and pick one:
 
 | Service | Model name example | Base URL | Key |
 |---|---|---|---|
-| Anthropic API | `claude-sonnet-4-5` | leave empty | your Anthropic API key |
+| Anthropic API | `claude-opus-5-5` | leave empty | your Anthropic API key |
 | OpenAI-compatible | `gpt-4o` or an OpenRouter model id | `https://api.openai.com/v1`, `https://openrouter.ai/api/v1`, or LM Studio `http://127.0.0.1:1234/v1` | your key (empty for LM Studio) |
 | Ollama | `llama3.1` (a model that supports tools) | leave empty for `http://127.0.0.1:11434` | none |
 

@@ -75,6 +75,17 @@ CREATE TABLE IF NOT EXISTS tool_runs (
     result TEXT NOT NULL,
     created_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS model_usage (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL,
+    provider TEXT NOT NULL,
+    model TEXT NOT NULL,
+    input_tokens INTEGER NOT NULL,
+    cache_write_tokens INTEGER NOT NULL,
+    cache_read_tokens INTEGER NOT NULL,
+    output_tokens INTEGER NOT NULL,
+    created_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -439,6 +450,21 @@ class Store:
             rows = self._db.execute(
                 "SELECT * FROM tool_runs WHERE conversation_id = ? ORDER BY created_at", (conversation_id,)
             ).fetchall()
+        return [dict(r) for r in rows]
+
+    def log_usage(self, conversation_id: str, provider: str, model: str, usage: Dict[str, Any]) -> None:
+        with self._lock:
+            self._db.execute(
+                "INSERT INTO model_usage VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (_id(), conversation_id, provider, model, usage.get("input_tokens", 0),
+                 usage.get("cache_creation_input_tokens", 0), usage.get("cache_read_input_tokens", 0),
+                 usage.get("output_tokens", 0), time.time()),
+            )
+            self._db.commit()
+
+    def usage(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM model_usage ORDER BY created_at").fetchall()
         return [dict(r) for r in rows]
 
     # settings ------------------------------------------------------------
