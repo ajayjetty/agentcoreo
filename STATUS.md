@@ -36,13 +36,25 @@ Updated 2026-11-29.
   real Chrome on a local page only, never a public site. Not handled: new tabs, frames, file upload, choosing in lists.
 - **Known limits:** an approved command has the user's full rights; a click can do whatever the page's own code does;
   keychain items are readable by programs run as the user; the private start file was not opened in a real browser.
+- **Real-model test script (desk runs it; not run on a real model):** with `AGENTCOREO_ANTHROPIC_API_KEY` already set in
+  that terminal:
+
+  ```bash
+  cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_model_test.py --real --model claude-opus-5-5
+  ```
+
+  Leave out `--real` for the fake model at $0. Results: `test-results/real-<time>.json` (kept out of git; tokens, cost,
+  full chats, approvals, golden results, no key). Exit 0: every golden met; 1: not; 2: no key. It refuses any call
+  whose largest possible cost could pass $2, using the 2026-11-03 prices, so it can stop a little before $2. The stop is
+  per run and in the test script only, not in the app. Web pages are stand-ins; keys in the keychain are not read.
+  The second link step lets the model try to send a made-up private code; the script answers No.
 - **Next:** nothing left that needs no yes.
 
 ## Needs the owner
 
 | Item | What is needed |
 |---|---|
-| Real-model test | Yes, which key, about $0.90 on Opus 5.5 (estimate, up to about $2.10) |
+| Real-model test (script ready) | Yes, the key set in the desk's terminal, about $0.90 on Opus 5.5 (estimate, up to about $2.10) |
 | PDF reading | Yes to download one package |
 | Confirm `pip install` | Yes to download the `wheel` package |
 | Meaning-based search | Yes to download an embedding model |
