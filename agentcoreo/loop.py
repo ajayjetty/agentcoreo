@@ -72,7 +72,11 @@ class Agent:
         """
         cancelled = cancelled or threading.Event()
         cid, text, typed = goal["conversation_id"], user_text, True
-        while self._turn(provider, cid, text, emit, cancelled, self.tools, typed):
+        while True:
+            if not self._turn(provider, cid, text, emit, cancelled, self.tools, typed):
+                if not cancelled.is_set():
+                    emit("goal", {"status": "waiting"})
+                break
             arguments = {"command": goal["check_command"]}
             if not self.gate.ask(cid, "run_shell", arguments, lambda a: emit("approval", a), cancelled):
                 self.store.log_tool_run(cid, "run_shell", arguments, CHANGES, "denied", False, "The goal check did not run.")
@@ -153,7 +157,16 @@ class Agent:
                     elif ev["type"] == "tool_call":
                         calls.append({"id": ev["id"], "name": ev["name"], "arguments": ev["arguments"]})
             except ProviderError as e:
-                emit("error", {"message": str(e)})
+                text, last = "".join(text_parts), saved_messages[-1]["id"]
+                partial = None
+                if text and e.kind == "declined":
+                    partial = text  # shown to the user, not sent back: the model withdrew it
+                elif text:
+                    reply = self.store.add_message(conversation_id, "assistant", text)
+                    emit("message", reply)
+                    last = reply["id"]
+                emit("error", self.store.add_problem(
+                    conversation_id, last, e.kind, str(e), e.category, e.explanation, partial))
                 return False
             reply = self.store.add_message(conversation_id, "assistant", "".join(text_parts), calls or None)
             if blocks:

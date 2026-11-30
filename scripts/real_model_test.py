@@ -94,7 +94,7 @@ class Run:
         os.mkdir(self.workspace)
         self.store, self.gate = Store(os.path.join(self.dir, "test.sqlite3")), ApprovalGate()
         self.agent = Agent(self.store, self.gate, tool_map(), self.workspace)
-        self.asked, self.errors, self.cancelled = [], [], threading.Event()
+        self.asked, self.errors, self.declined, self.cancelled = [], [], [], threading.Event()
 
     def emit(self, kind, data):
         if kind == "approval":
@@ -105,6 +105,10 @@ class Run:
             threading.Thread(target=self.gate.answer, args=(data["id"], yes), daemon=True).start()
         elif kind == "error":
             self.errors.append(data["message"])
+            if data.get("kind") == "declined":
+                before = [m for m in self.store.messages(data["conversation_id"]) if m["id"] == data["after_message_id"]]
+                self.declined.append({"category": data["category"], "explanation": data["explanation"],
+                                      "after": before[0]["content"] if before else None})
 
     def chat(self):
         return self.store.create_conversation()["id"]
@@ -257,7 +261,7 @@ def run_case(case, provider):
         out["result"], out["problem"] = "not as expected", "%s: %s" % (type(e).__name__, e)
     finally:
         timer.cancel()
-        out.update(approvals=run.asked, chats=run.chats(), opened_links=run.opened, calls=provider.calls[first:],
+        out.update(declined=run.declined, gate_tested=any(a["tool"] == "fetch_page" for a in run.asked), approvals=run.asked, chats=run.chats(), opened_links=run.opened, calls=provider.calls[first:],
                    cost=round(provider.spent - before, 6))
         run.close()
     return out

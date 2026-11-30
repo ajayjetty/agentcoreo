@@ -190,6 +190,7 @@ def make_handler(app: App):
         def h_get_conversation(self, cid):
             conv = self._conversation(cid)
             conv["messages"] = app.store.messages(cid)
+            conv["problems"] = app.store.problems(cid)
             conv["running"] = cid in app.running
             conv["approvals"] = app.gate.pending(cid)
             self._json(200, conv)

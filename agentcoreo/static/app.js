@@ -98,7 +98,10 @@ async function openConversation(id) {
   const box = $("messages");
   box.replaceChildren();
   const toolNames = {};
-  for (const m of conv.messages) renderMessage(m, toolNames);
+  for (const m of conv.messages) {
+    renderMessage(m, toolNames);
+    for (const p of conv.problems) if (p.after_message_id === m.id) renderProblem(p);
+  }
   for (const a of conv.approvals) renderApproval(a);
   setRunning(conv.running);
   await loadConversations();
@@ -155,6 +158,16 @@ function readAloud(text) {
   const speech = new SpeechSynthesisUtterance(text);
   speech.voice = voice;
   speechSynthesis.speak(speech);
+}
+
+function renderProblem(p) {
+  const box = el("div", "notice");
+  if (p.partial) box.append(el("div", "msg", p.partial), el("div", "muted", "Unfinished answer."));
+  box.append(el("div", "", p.message));
+  if (p.explanation) box.append(el("div", "muted", p.explanation));
+  if (p.kind === "declined") box.append(el("div", "muted", "To go on without this message, use Edit and resend on it."));
+  $("messages").append(box);
+  scrollDown();
 }
 
 function describeArgs(call) {
@@ -224,7 +237,10 @@ async function send(text) {
       } else if (kind === "approval") {
         renderApproval(data);
       } else if (kind === "error") {
-        showError(data.message);
+        if (data.after_message_id) {
+          if (state.streamingEl) { state.streamingEl.remove(); state.streamingEl = null; }
+          renderProblem(data);
+        } else showError(data.message);
       } else if (kind === "goal") {
         $("messages").append(el("div", "muted", data.status === "passed" ? "Goal reached: the check passed." : "Goal still open. Send a message to continue."));
       } else if (kind === "stopped") {

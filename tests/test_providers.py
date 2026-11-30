@@ -43,10 +43,11 @@ class AnthropicTest(unittest.TestCase):
             {"type": "content_block_delta", "index": 1, "delta": {"type": "input_json_delta", "partial_json": "{\"enti"}},
             {"type": "content_block_delta", "index": 1, "delta": {"type": "input_json_delta", "partial_json": "ty\": \"user\"}"}},
             {"type": "content_block_stop", "index": 1},
+            {"type": "message_delta", "delta": {"stop_reason": "tool_use"}, "usage": {"output_tokens": 5}},
             {"type": "message_stop"},
         ]
         out = list(parse_anthropic_stream(sse_data(iter(sse(events)))))
-        self.assertEqual(out, [
+        self.assertEqual([e for e in out if e["type"] != "usage"], [
             {"type": "text", "text": "Hi "}, {"type": "text", "text": "there"},
             {"type": "tool_call", "id": "tu", "name": "recall", "arguments": {"entity": "user"}},
         ])
@@ -63,7 +64,8 @@ class AnthropicTest(unittest.TestCase):
             return iter([])
 
         with mock.patch("agentcoreo.providers.anthropic.post_lines", fake_post):
-            list(AnthropicProvider("k", "m").stream("sys", HISTORY[:1], [{"name": "n", "description": "d", "parameters": {}}]))
+            with self.assertRaises(ProviderError):  # an empty reply is not an answer
+                list(AnthropicProvider("k", "m").stream("sys", HISTORY[:1], [{"name": "n", "description": "d", "parameters": {}}]))
         self.assertEqual(captured["url"], "https://api.anthropic.com/v1/messages")
         self.assertEqual(captured["headers"]["x-api-key"], "k")
         self.assertEqual(captured["body"]["tools"][0]["input_schema"], {})

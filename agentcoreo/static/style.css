@@ -64,3 +64,4 @@ dialog { max-height: 88vh; overflow-y: auto; }
   button { min-height: 40px; }
   input, textarea, select { font-size: 16px; }
 }
+.notice { align-self: flex-start; max-width: 760px; border-left: 3px solid var(--warn-line); padding: 4px 12px; overflow-wrap: anywhere; }

@@ -75,6 +75,17 @@ CREATE TABLE IF NOT EXISTS tool_runs (
     result TEXT NOT NULL,
     created_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS turn_problems (
+    id TEXT PRIMARY KEY,
+    conversation_id TEXT NOT NULL REFERENCES conversations(id),
+    after_message_id TEXT NOT NULL REFERENCES messages(id),
+    kind TEXT NOT NULL CHECK (kind IN ('error', 'declined', 'cut_off')),
+    message TEXT NOT NULL,
+    category TEXT,
+    explanation TEXT,
+    partial TEXT,
+    created_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS search_links (
     conversation_id TEXT NOT NULL,
     url TEXT NOT NULL,
@@ -261,9 +272,33 @@ class Store:
             raise KeyError(up_to_message_id)
         end = cut + 1 if include_message else cut
         new = self.create_conversation(title=source["title"] + " (fork)", forked_from=conversation_id)
+        copies = {}
         for m in history[:end]:
-            self.add_message(new["id"], m["role"], m["content"], m["tool_calls"] or None, m["tool_call_id"], bool(m["typed"]))
+            copies[m["id"]] = self.add_message(new["id"], m["role"], m["content"], m["tool_calls"] or None, m["tool_call_id"], bool(m["typed"]))["id"]
+        for p in self.problems(conversation_id):
+            if p["after_message_id"] in copies:
+                self.add_problem(new["id"], copies[p["after_message_id"]], p["kind"], p["message"], p["category"],
+                                 p["explanation"], p["partial"])
         return new
+
+    def add_problem(self, conversation_id: str, after_message_id: str, kind: str, message: str,
+                    category: Optional[str] = None, explanation: Optional[str] = None,
+                    partial: Optional[str] = None) -> Dict[str, Any]:
+        """Why an answer is missing or incomplete, kept beside the chat and never sent to the model."""
+        row = {"id": _id(), "conversation_id": conversation_id, "after_message_id": after_message_id, "kind": kind,
+               "message": message, "category": category, "explanation": explanation, "partial": partial,
+               "created_at": time.time()}
+        with self._lock:
+            self._db.execute("INSERT INTO turn_problems VALUES (:id, :conversation_id, :after_message_id, :kind, :message,"
+                             " :category, :explanation, :partial, :created_at)", row)
+            self._db.commit()
+        return row
+
+    def problems(self, conversation_id: str) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT * FROM turn_problems WHERE conversation_id = ? ORDER BY created_at", (conversation_id,)).fetchall()
+        return [dict(r) for r in rows]
 
     def search_messages(self, text: str) -> List[Dict[str, Any]]:
         """Messages the user or assistant wrote that contain every word, best match first."""

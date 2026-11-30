@@ -8,9 +8,9 @@ from .base import Provider, ProviderError, post_lines, sse_data
 
 
 STOPPED = {
-    "max_tokens": "The answer was cut off: it reached the model's length limit.",
-    "model_context_window_exceeded": "The answer was cut off: this chat is longer than the model can read.",
-    "refusal": "The model declined to answer this.",
+    "max_tokens": ("cut_off", "The answer was cut off: it reached the model's length limit."),
+    "model_context_window_exceeded": ("cut_off", "The answer was cut off: this chat is longer than the model can read."),
+    "refusal": ("declined", "The model declined to answer this."),
 }
 
 
@@ -40,6 +40,7 @@ def parse_anthropic_stream(payloads: Iterator[str]) -> Iterator[Dict[str, Any]]:
     tool: Dict[str, Any] = {}
     reasoning: Dict[str, Any] = {}
     usage: Dict[str, int] = {}
+    ended = False
     for payload in payloads:
         ev = json.loads(payload)
         kind = ev.get("type")
@@ -53,8 +54,11 @@ def parse_anthropic_stream(payloads: Iterator[str]) -> Iterator[Dict[str, Any]]:
             reason = (ev.get("delta") or {}).get("stop_reason")
             if reason:
                 yield dict({"type": "usage"}, **usage)
+                ended = True
             if reason in STOPPED:
-                raise ProviderError(STOPPED[reason])
+                details = ev["delta"].get("stop_details") or {}
+                what, message = STOPPED[reason]
+                raise ProviderError(message, what, details.get("category"), details.get("explanation"))
         elif kind == "content_block_delta":
             d = ev["delta"]
             if d["type"] == "text_delta":
@@ -77,6 +81,8 @@ def parse_anthropic_stream(payloads: Iterator[str]) -> Iterator[Dict[str, Any]]:
             tool = {}
         elif kind == "error":
             raise ProviderError(ev.get("error", {}).get("message", "model error"))
+    if not ended:
+        raise ProviderError("The connection was lost before the answer was complete.", "cut_off")
 
 
 class AnthropicProvider(Provider):

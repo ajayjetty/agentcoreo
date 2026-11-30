@@ -11,6 +11,7 @@ A provider streams events:
 """
 from __future__ import annotations
 
+import http.client
 import json
 import urllib.error
 import urllib.parse
@@ -19,7 +20,12 @@ from typing import Any, Dict, Iterator, List
 
 
 class ProviderError(Exception):
-    """The model service answered with an error or could not be reached."""
+    """The model service answered with an error, declined, stopped early, or could not be reached."""
+
+    def __init__(self, message: str, kind: str = "error", category=None, explanation=None) -> None:
+        super().__init__(message)
+        self.kind = kind  # error, declined or cut_off
+        self.category, self.explanation = category, explanation
 
 
 class Provider:
@@ -65,7 +71,13 @@ def post_lines(url: str, body: Dict[str, Any], headers: Dict[str, str], timeout:
     except urllib.error.URLError as e:
         raise ProviderError("Could not reach %s: %s" % (url, e.reason)) from None
     with resp:
-        for raw in resp:
+        while True:
+            try:
+                raw = resp.readline()
+            except (OSError, http.client.HTTPException):
+                raise ProviderError("The connection was lost before the answer was complete.", "cut_off") from None
+            if not raw:
+                break
             yield raw.decode("utf-8", "replace").rstrip("\r\n")
 
 
