@@ -54,7 +54,18 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(message_id UNINDEXED, conversation_id UNINDEXED, content);
+CREATE TRIGGER IF NOT EXISTS messages_index AFTER INSERT ON messages BEGIN
+    INSERT INTO messages_fts VALUES (new.id, new.conversation_id, new.content);
+END;
+INSERT INTO messages_fts SELECT id, conversation_id, content FROM messages
+    WHERE id NOT IN (SELECT message_id FROM messages_fts);
 """
+
+
+def fts_query(text: str) -> str:
+    """Quote every word so user text is matched literally, never as FTS syntax."""
+    return " ".join('"%s"' % w.replace('"', '""') for w in text.split())
 
 
 def _id() -> str:
@@ -168,6 +179,21 @@ class Store:
         for m in history[:end]:
             self.add_message(new["id"], m["role"], m["content"], m["tool_calls"] or None, m["tool_call_id"])
         return new
+
+    def search_messages(self, text: str) -> List[Dict[str, Any]]:
+        """Messages the user or assistant wrote that contain every word, best match first."""
+        query = fts_query(text)
+        if not query:
+            return []
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT m.id AS message_id, m.conversation_id, c.title, m.role, m.content, m.created_at"
+                " FROM messages_fts f JOIN messages m ON m.id = f.message_id"
+                " JOIN conversations c ON c.id = m.conversation_id"
+                " WHERE messages_fts MATCH ? AND m.role IN ('user', 'assistant') ORDER BY bm25(messages_fts), m.created_at DESC",
+                (query,),
+            ).fetchall()
+        return [dict(r) for r in rows]
 
     # facts ---------------------------------------------------------------
     def remember(

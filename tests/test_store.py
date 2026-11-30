@@ -1,3 +1,5 @@
+import os
+import tempfile
 import unittest
 
 from agentcoreo.store import Store
@@ -43,3 +45,25 @@ class StoreTest(unittest.TestCase):
         self.s.set_settings({"provider": "ollama", "model": "a"})
         self.s.set_settings({"model": "b"})
         self.assertEqual(self.s.get_settings(), {"provider": "ollama", "model": "b"})
+
+    def test_search_matches_words_literally(self):
+        c = self.s.create_conversation("trip")
+        self.s.add_message(c["id"], "user", 'Book the "Lisbon" hotel (AND breakfast)')
+        self.s.add_message(c["id"], "tool", "Lisbon tool output", tool_call_id="a")
+        hits = self.s.search_messages("lisbon hotel")
+        self.assertEqual([(h["title"], h["role"]) for h in hits], [("trip", "user")])
+        for odd in ('"', "AND", "lisbon*(", "a:b", "  ", "NEAR(x"):
+            self.s.search_messages(odd)  # never a syntax error
+        self.assertEqual(self.s.search_messages("madrid"), [])
+
+    def test_older_database_is_indexed_on_open(self):
+        path = os.path.join(tempfile.mkdtemp(), "old.sqlite3")
+        s = Store(path)
+        c = s.create_conversation("old")
+        s.add_message(c["id"], "user", "pelican")
+        s._db.executescript("DROP TRIGGER messages_index; DROP TABLE messages_fts;")
+        s.close()
+        for _ in range(2):  # reopening must not index twice
+            s = Store(path)
+            self.assertEqual(len(s.search_messages("pelican")), 1)
+            s.close()

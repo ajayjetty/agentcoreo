@@ -50,6 +50,24 @@ async function loadConversations() {
   return list;
 }
 
+let searchTurn = 0;
+async function searchChats() {
+  const q = $("search").value.trim();
+  const turn = ++searchTurn;
+  if (!q) { await loadConversations(); return; }
+  const hits = await getJson("/api/search?q=" + encodeURIComponent(q));
+  if (turn !== searchTurn) return; // a newer search has started
+  const nav = $("conversations");
+  nav.replaceChildren();
+  if (!hits.length) nav.append(el("p", "muted", "No chats match."));
+  for (const h of hits) {
+    const a = el("a", "", h.title);
+    a.href = "#" + h.conversation_id;
+    a.append(el("span", "muted", h.content));
+    nav.append(a);
+  }
+}
+
 async function openConversation(id) {
   state.current = id;
   showError("");
@@ -231,6 +249,8 @@ async function showMemory() {
   }
   $("memory").showModal();
 }
+
+$("search").addEventListener("input", () => searchChats().catch((e) => showError(e.message)));
 
 // wiring --------------------------------------------------------------------
 $("composer").addEventListener("submit", (e) => {

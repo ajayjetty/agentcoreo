@@ -1,7 +1,9 @@
 import http.client
 import json
+import os
 import tempfile
 import threading
+import time
 import unittest
 
 from agentcoreo.providers import FakeProvider
@@ -126,3 +128,29 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.keys.saved["anthropic"], "secret")
         self.assertNotIn("secret", json.dumps(self.app.store.get_settings()))
         self.assertEqual(self.req("PUT", "/api/settings", {"provider": "nope"})[0], 400)
+
+    def test_search_endpoint(self):
+        _, conv = self.req("POST", "/api/conversations", {})
+        self.script[:] = [{"text": "Sure."}]
+        self.stream(conv["id"], "find my pelican notes")
+        status, hits = self.req("GET", "/api/search?q=pelican%20notes")
+        self.assertEqual((status, hits[0]["conversation_id"]), (200, conv["id"]))
+
+    def test_closing_the_window_while_waiting_counts_as_no(self):
+        _, conv = self.req("POST", "/api/conversations", {})
+        self.script[:] = [{"tool_calls": [{"id": "1", "name": "write_file", "arguments": {"path": "x.txt", "content": "x"}}]}]
+        body = json.dumps({"text": "go"})
+        c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        c.request("POST", "/api/conversations/%s/messages" % conv["id"], body, {"Content-Type": "application/json"})
+        r = c.getresponse()
+        while b"event: approval\n" != r.fp.readline():
+            pass
+        r.close()
+        c.close()
+        deadline = time.time() + 8
+        while self.app.running and time.time() < deadline:
+            time.sleep(0.05)
+        self.assertEqual(self.app.running, {})
+        self.assertEqual(self.app.gate.pending(), [])
+        self.assertEqual(self.app.store.tool_runs(conv["id"])[0]["decision"], "denied")
+        self.assertFalse(os.path.exists(os.path.join(self.dir.name, "x.txt")))

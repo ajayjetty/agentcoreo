@@ -9,7 +9,7 @@ import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, Optional, Tuple
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from . import keys
 from .approval import ApprovalGate
@@ -20,6 +20,7 @@ from .tools import tool_map
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 SETTING_FIELDS = ("provider", "model", "base_url")
+PING_SECONDS = 1.0
 ALLOWED_HOSTS = {"127.0.0.1", "localhost"}
 
 
@@ -53,6 +54,7 @@ ROUTES = [
     ("GET", r"/api/settings", "get_settings"),
     ("PUT", r"/api/settings", "put_settings"),
     ("GET", r"/api/facts", "list_facts"),
+    ("GET", r"/api/search", "search"),
 ]
 
 
@@ -215,12 +217,15 @@ def make_handler(app: App):
             self.end_headers()
             self.close_connection = True
             while True:
-                item = events.get()
-                if item is None:
-                    break
-                kind, data = item
                 try:
-                    self.wfile.write(("event: %s\ndata: %s\n\n" % (kind, json.dumps(data))).encode("utf-8"))
+                    item = events.get(timeout=PING_SECONDS)
+                    if item is None:
+                        break
+                    chunk = "event: %s\ndata: %s\n\n" % (item[0], json.dumps(item[1]))
+                except queue.Empty:
+                    chunk = ": ping\n\n"  # finds out the window closed even while a yes or no is waiting
+                try:
+                    self.wfile.write(chunk.encode("utf-8"))
                     self.wfile.flush()
                 except (BrokenPipeError, ConnectionResetError):
                     cancelled.set()  # the window closed: stop the turn, nothing else runs
@@ -262,6 +267,10 @@ def make_handler(app: App):
                 except RuntimeError as e:
                     raise HttpError(400, str(e)) from None
             self.h_get_settings()
+
+        def h_search(self):
+            q = parse_qs(urlparse(self.path).query).get("q", [""])[0]
+            self._json(200, app.store.search_messages(q))
 
         def h_list_facts(self):
             self._json(200, app.store.recall())

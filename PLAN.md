@@ -21,7 +21,7 @@ Lines of code (tracked files, no node_modules, lockfiles, dist or minified files
 
 | Part | Lines |
 |---|---|
-| Python app (`src/row_bot`, 865 files, 178 top-level modules) | 415,950 |
+| Python app (`src/row_bot`, 865 files, 149 top-level Python files) | 415,950 |
 | Frontend app (`frontend/src`, TS/TSX) | 193,570 |
 | Frontend tests | 168,980 |
 | Python tests (`tests`, 1,308 files) | 319,976 |
@@ -32,35 +32,35 @@ Lines of code (tracked files, no node_modules, lockfiles, dist or minified files
 Largest single files: `api/v1/routes.py` 12,940, `api/v1/schemas.py` 12,341, `agent.py` 10,540,
 `tasks.py` 5,215, `agent_orchestrator.py` 4,570, `launcher.py` 4,502.
 
-Dependencies: 52 direct Python packages in `pyproject.toml` (every LangChain provider package,
-four search libraries, pywebview, pystray, pyobjc, keyring, APScheduler); 300 pinned lines in
-`requirements.txt`; optional voice adds torch, funasr, modelscope, faster-whisper, pipecat.
+Dependencies: 49 direct Python packages in `pyproject.toml` (every LangChain provider package,
+four search libraries, pywebview, pystray, pyobjc, keyring, APScheduler); 295 pinned packages in
+`requirements.txt` (which includes every optional extra, so a base install is smaller); optional voice adds torch, funasr, modelscope, faster-whisper, pipecat.
 21 frontend runtime dependencies.
 
 Install: Windows installer, macOS DMG, Linux `curl | bash`, Docker, or a Railway one-click
 host. From source it needs Python 3.12 or 3.13 and `uv`.
 
 Local run attempt: not run. This Mac has Python 3.9.6 and no `uv`; the app requires 3.12+.
-Getting there means downloading a new Python, `uv` and about 300 packages, which was not done
+Getting there means downloading a new Python, `uv` and its packages, which was not done
 without the owner's yes. So the first break point is the Python version floor.
 
 ## 2. Row-bot's real problems, with evidence
 
-1. **Size and sprawl.** 1.17M lines for a personal assistant; 178 top-level modules; single files
+1. **Size and sprawl.** 1.17M lines for a personal assistant; 149 top-level Python files; single files
    over 10,000 lines (`routes.py`, `schemas.py`, `agent.py`). Very hard for an outside contributor
    to change one thing safely.
 2. **Regex decides meaning.** 667 `re.compile` calls in app code. Example: `evolution.py:1018`
    `_looks_like_system_maintenance` blocks skill proposals by matching words, which is open issue
    #632 (legitimate IT automation skills blocked as a false positive).
-3. **Install weight and friction.** Python 3.12+ floor, 52 direct and 300 pinned dependencies,
+3. **Install weight and friction.** Python 3.12+ floor, 49 direct dependencies (295 pinned with all optional extras),
    whole LangChain provider zoo installed for everyone, torch for voice. Linux install is
    `curl | bash`. Hosted option bills $5 to $10 a month on Railway.
 4. **Provider sign-in breakage.** Open issue #469: Claude subscription sign-in failed because the
    token URL pointed at a retired host. Main no longer has that URL, but the issue is still open,
    and the subscription OAuth paths (Claude, Codex, Grok) are fragile by nature.
 5. **Large attack surface.** Shell, filesystem, browser, computer use, Gmail, five chat channels,
-   a LAN listen mode bound to `0.0.0.0` (`access/access_routes.py:26`), 459 `subprocess` call
-   sites. Safety rests on an approval policy layer that is spread over many modules
+   an optional LAN listen mode on `0.0.0.0` (the default is `127.0.0.1`) (`access/access_routes.py:26`), 123 places that start
+   a subprocess (none use `shell=True`). Safety rests on an approval policy layer that is spread over many modules
    (`approval_policy.py`, `approval_rules.py`, `approval_review.py`, `tools/approval_gate.py`).
 6. **Open backlog of unfocused feature requests.** 16 open issues (60 closed), most are broad
    feature asks (#213 Creativity Kits, #155, #92, #86, #74) with no clear owner.
@@ -113,7 +113,7 @@ every tool run logged with inputs, result and who approved it.
 | 1.17M lines, 10k-line files | about 13k lines in V1, 800-line file cap |
 | Regex filters decide what things mean | Model decides, code stores typed values |
 | LangChain plus every provider package | Own thin provider interface, 3 adapters |
-| 52 direct deps, torch optional | under 25 direct deps |
+| 49 direct deps, torch optional | under 25 direct deps |
 | Approval logic in 4+ modules | One gate, one file |
 | LAN mode and 5 channels in core | Loopback only in V1; channels are V3 plugins |
 | Planning files in docs | User docs only in the repo |
@@ -121,7 +121,7 @@ every tool run logged with inputs, result and who approved it.
 ## 6. V1 size estimate by part
 
 Basis: row-bot's comparable parts, scaled to the V1 scope (row-bot app code is about 610k lines;
-V1 covers roughly 2% of its features).
+the 2% scope share used here is a judgment, not a measurement).
 
 | Part | Lines |
 |---|---|
@@ -148,3 +148,9 @@ stays at section 3. Model calls during the build use a local model or the owner'
 - **V3:** channels as plugins (Telegram, Slack first), browser tool, skills users create, a
   desktop shell.
 - **V4:** agents with goals and checks, proactive brief, voice, phone layout, optional server mode.
+
+## Corrections (2026-11-29)
+
+The first version of this plan gave 52 direct dependencies, 300 pins, 178 modules and 459 subprocess
+sites. Recounted: 49, 295 (with all extras), 149, and 123. Row-bot was never installed or run by us, so
+"install friction" is read from its files, not experienced. Issue #469 was checked by text search only.
