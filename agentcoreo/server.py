@@ -54,6 +54,8 @@ ROUTES = [
     ("GET", r"/api/settings", "get_settings"),
     ("PUT", r"/api/settings", "put_settings"),
     ("GET", r"/api/facts", "list_facts"),
+    ("GET", r"/api/documents", "list_documents"),
+    ("POST", r"/api/documents", "add_document"),
     ("GET", r"/api/search", "search"),
 ]
 
@@ -267,6 +269,16 @@ def make_handler(app: App):
                 except RuntimeError as e:
                     raise HttpError(400, str(e)) from None
             self.h_get_settings()
+
+        def h_list_documents(self):
+            self._json(200, app.store.list_documents())
+
+        def h_add_document(self):
+            body = self._body()
+            name, content = body.get("name"), body.get("content")
+            if not isinstance(name, str) or not name.strip() or not isinstance(content, str) or not content.strip():
+                raise HttpError(400, "A document needs a name and some text.")
+            self._json(201, app.store.add_document(name.strip(), content))
 
         def h_search(self):
             q = parse_qs(urlparse(self.path).query).get("q", [""])[0]

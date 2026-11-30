@@ -6,6 +6,7 @@ const state = { current: null, streamingEl: null, running: false };
 const TOOL_LABELS = {
   read_file: "Read a file", write_file: "Write a file", web_search: "Searched the web",
   fetch_page: "Read a web page", run_shell: "Ran a command", remember: "Saved to memory", recall: "Checked memory",
+  search_documents: "Searched documents", read_document: "Read a document",
 };
 const ASK_LABELS = { write_file: "AgentCoreo wants to write this file", run_shell: "AgentCoreo wants to run this command" };
 
@@ -251,6 +252,34 @@ async function showMemory() {
 }
 
 $("search").addEventListener("input", () => searchChats().catch((e) => showError(e.message)));
+
+async function showDocuments() {
+  const documents = await getJson("/api/documents");
+  const box = $("document-list");
+  box.replaceChildren();
+  if (!documents.length) box.append(el("p", "muted", "No documents yet."));
+  for (const d of documents) box.append(el("p", "", d.name));
+  if (!$("documents").open) $("documents").showModal();
+}
+
+async function addDocuments() {
+  const note = $("document-error");
+  const problems = [];
+  for (const file of $("document-files").files) {
+    try {
+      const content = new TextDecoder("utf-8", { fatal: true }).decode(await file.arrayBuffer());
+      await api("POST", "/api/documents", { name: file.name, content });
+    } catch (e) {
+      problems.push(file.name + ": " + (e instanceof TypeError ? "this is not a text file." : e.message));
+    }
+  }
+  $("document-files").value = "";
+  note.textContent = problems.join(" ");
+  note.hidden = !problems.length;
+  await showDocuments();
+}
+$("open-documents").onclick = () => showDocuments().catch((e) => showError(e.message));
+$("document-files").addEventListener("change", addDocuments);
 
 // wiring --------------------------------------------------------------------
 $("composer").addEventListener("submit", (e) => {

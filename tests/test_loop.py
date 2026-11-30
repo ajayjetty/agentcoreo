@@ -106,3 +106,18 @@ class LoopTest(unittest.TestCase):
         ])
         self.assertIn("Biscuit", p.calls[1]["messages"][-1]["content"])
         self.assertEqual(len(p.calls[0]["messages"]), 1)  # the new chat starts clean
+
+    def test_stop_skips_the_remaining_calls_but_keeps_history_valid(self):
+        cancelled = threading.Event()
+
+        def emit(kind, data):
+            if kind == "approval":
+                cancelled.set()
+
+        open(os.path.join(self.dir.name, "n.txt"), "w").write("private")
+        self.agent.run_turn(FakeProvider([{"tool_calls": [
+            {"id": "1", "name": "run_shell", "arguments": {"command": "true"}},
+            {"id": "2", "name": "read_file", "arguments": {"path": "n.txt"}}]}]), self.conv, "go", emit, cancelled)
+        results = {m["tool_call_id"]: m["content"] for m in self.store.messages(self.conv) if m["role"] == "tool"}
+        self.assertEqual(set(results), {"1", "2"})
+        self.assertIn("did not run", results["2"])

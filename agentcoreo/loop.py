@@ -74,7 +74,8 @@ class Agent:
             if not calls:
                 break
             for call in calls:
-                result = self._run_tool(ctx, call, emit, cancelled)
+                # Every call gets a result so the saved history stays valid for the model.
+                result = "Stopped by the user. It did not run." if cancelled.is_set() else self._run_tool(ctx, call, emit, cancelled)
                 emit("message", self.store.add_message(conversation_id, "tool", result, tool_call_id=call["id"]))
         if cancelled.is_set():
             emit("stopped", {})

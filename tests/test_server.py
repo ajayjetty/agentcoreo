@@ -154,3 +154,8 @@ class ServerTest(unittest.TestCase):
         self.assertEqual(self.app.gate.pending(), [])
         self.assertEqual(self.app.store.tool_runs(conv["id"])[0]["decision"], "denied")
         self.assertFalse(os.path.exists(os.path.join(self.dir.name, "x.txt")))
+
+    def test_documents_endpoint(self):
+        self.assertEqual(self.req("POST", "/api/documents", {"name": "a.txt", "content": " "})[0], 400)
+        self.assertEqual(self.req("POST", "/api/documents", {"name": "a.txt", "content": "hello"})[0], 201)
+        self.assertEqual(self.req("GET", "/api/documents")[1][0]["name"], "a.txt")

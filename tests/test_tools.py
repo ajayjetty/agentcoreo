@@ -68,3 +68,14 @@ class ToolsTest(unittest.TestCase):
     def test_fetch_rejects_other_schemes(self):
         with self.assertRaises(ToolError):
             self.t["fetch_page"].run({"url": "file:///etc/passwd"}, self.ctx)
+
+    def test_documents_search_and_read_whole(self):
+        text = "Intro.\n\nThe pelican contract ends in May.\n\n" + "tail " * 5000
+        doc = self.ctx.store.add_document("contract.txt", text)
+        out = self.t["search_documents"].run({"query": "pelican May"}, self.ctx)
+        self.assertIn("ends in May", out)
+        self.assertNotIn("Intro", out)
+        self.assertIn(doc["id"], self.t["search_documents"].run({"query": ""}, self.ctx))
+        self.assertTrue(self.t["read_document"].run({"document_id": doc["id"]}, self.ctx).endswith(text))
+        with self.assertRaises(ToolError):
+            self.t["read_document"].run({"document_id": "x"}, self.ctx)

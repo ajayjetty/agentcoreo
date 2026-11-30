@@ -54,6 +54,13 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS documents (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    content TEXT NOT NULL,
+    created_at REAL NOT NULL
+);
+CREATE VIRTUAL TABLE IF NOT EXISTS passages_fts USING fts5(document_id UNINDEXED, position UNINDEXED, content);
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(message_id UNINDEXED, conversation_id UNINDEXED, content);
 CREATE TRIGGER IF NOT EXISTS messages_index AFTER INSERT ON messages BEGIN
     INSERT INTO messages_fts VALUES (new.id, new.conversation_id, new.content);
@@ -191,6 +198,41 @@ class Store:
                 " FROM messages_fts f JOIN messages m ON m.id = f.message_id"
                 " JOIN conversations c ON c.id = m.conversation_id"
                 " WHERE messages_fts MATCH ? AND m.role IN ('user', 'assistant') ORDER BY bm25(messages_fts), m.created_at DESC",
+                (query,),
+            ).fetchall()
+        return [dict(r) for r in rows]
+
+    # documents ------------------------------------------------------------
+    def add_document(self, name: str, content: str) -> Dict[str, Any]:
+        """Keep the whole text, and index it by paragraph."""
+        row = {"id": _id(), "name": name, "content": content, "created_at": time.time()}
+        paragraphs = [p for p in content.replace("\r\n", "\n").split("\n\n") if p.strip()]
+        with self._lock:
+            self._db.execute("INSERT INTO documents VALUES (:id, :name, :content, :created_at)", row)
+            self._db.executemany(
+                "INSERT INTO passages_fts VALUES (?, ?, ?)", [(row["id"], i, p) for i, p in enumerate(paragraphs)]
+            )
+            self._db.commit()
+        return {k: row[k] for k in ("id", "name", "created_at")}
+
+    def list_documents(self) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute("SELECT id, name, created_at FROM documents ORDER BY created_at DESC").fetchall()
+        return [dict(r) for r in rows]
+
+    def get_document(self, document_id: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._db.execute("SELECT * FROM documents WHERE id = ?", (document_id,)).fetchone()
+        return dict(row) if row else None
+
+    def search_documents(self, text: str) -> List[Dict[str, Any]]:
+        query = fts_query(text)
+        if not query:
+            return []
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT d.id AS document_id, d.name, f.position, f.content FROM passages_fts f"
+                " JOIN documents d ON d.id = f.document_id WHERE passages_fts MATCH ? ORDER BY bm25(passages_fts)",
                 (query,),
             ).fetchall()
         return [dict(r) for r in rows]

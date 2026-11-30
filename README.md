@@ -52,6 +52,7 @@ Paid services bill you for every message.
 | Run a shell command in the workspace | Yes, shows the exact command |
 | Search the web (DuckDuckGo) | No |
 | Read a web page | No |
+| Search or read documents you added (text files, under **Documents**) | No |
 | Remember a fact / look up facts | No; see them under **Memory** |
 
 File tools refuse any path outside the workspace, including through symlinks. Shell commands start in

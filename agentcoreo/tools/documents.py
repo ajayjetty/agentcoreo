@@ -1,0 +1,41 @@
+"""Find and read the documents the user added."""
+from __future__ import annotations
+
+import json
+
+from .base import READS, Tool, ToolError, schema
+
+
+def _search(args, ctx):
+    query = (args.get("query") or "").strip()
+    if not query:
+        documents = ctx.store.list_documents()
+        return json.dumps([{"document_id": d["id"], "name": d["name"]} for d in documents]) if documents else "No documents on file."
+    hits = ctx.store.search_documents(query)
+    if not hits:
+        return "No passage contains all of those words. Try fewer words, or an empty query to list documents."
+    return json.dumps(hits, indent=1)
+
+
+def _read(args, ctx):
+    document = ctx.store.get_document(args.get("document_id") or "")
+    if document is None:
+        raise ToolError("No document with that id.")
+    return document["name"] + "\n\n" + document["content"]
+
+
+SEARCH_DOCUMENTS = Tool(
+    name="search_documents",
+    description="Find passages in the user's added documents that contain every query word. An empty query lists the documents.",
+    parameters=schema({"query": {"type": "string"}}, ["query"]),
+    kind=READS,
+    run=_search,
+)
+
+READ_DOCUMENT = Tool(
+    name="read_document",
+    description="Read one added document in full, by the document_id from search_documents.",
+    parameters=schema({"document_id": {"type": "string"}}, ["document_id"]),
+    kind=READS,
+    run=_read,
+)

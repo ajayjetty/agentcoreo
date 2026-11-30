@@ -13,6 +13,7 @@
     <input id="search" type="search" placeholder="Search chats" aria-label="Search chats">
     <nav id="conversations" aria-label="Conversations"></nav>
     <div class="side-foot">
+      <button id="open-documents">Documents</button>
       <button id="open-memory">Memory</button>
       <button id="open-settings">Settings</button>
     </div>
@@ -46,6 +47,15 @@
       <p id="s-workspace" class="muted"></p>
       <div class="row"><button value="cancel">Close</button><button id="s-save" class="primary" value="save">Save</button></div>
     </form>
+  </dialog>
+
+  <dialog id="documents">
+    <h2>Documents</h2>
+    <p class="muted">Text files AgentCoreo can search and read.</p>
+    <label>Add text files <input id="document-files" type="file" multiple></label>
+    <p id="document-error" role="alert" hidden></p>
+    <div id="document-list"></div>
+    <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 
   <dialog id="memory">
