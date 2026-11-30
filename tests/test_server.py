@@ -49,7 +49,8 @@ class ServerTest(RestCase):
         self.assertEqual(self.req("GET", "/api/conversations", headers={"Host": "evil.example"})[0], 403)
         self.assertEqual(self.req("POST", "/api/conversations", {}, headers={"Origin": "https://evil.example"})[0], 403)
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-        c.request("POST", "/api/conversations", "title=x", {"Content-Type": "application/x-www-form-urlencoded"})
+        c.request("POST", "/api/conversations", "title=x", {"Content-Type": "application/x-www-form-urlencoded",
+                                                            "X-AgentCoreo-Key": self.app.access_key})
         self.assertEqual(c.getresponse().status, 415)
         c.close()
         self.assertEqual(self.req("POST", "/api/approvals/abc", {"approved": "yes"})[0], 400)
@@ -75,7 +76,8 @@ class ServerTest(RestCase):
         self.script[:] = [{"tool_calls": [{"id": "1", "name": "write_file", "arguments": {"path": "x.txt", "content": "x"}}]}]
         body = json.dumps({"text": "go"})
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
-        c.request("POST", "/api/conversations/%s/messages" % conv["id"], body, {"Content-Type": "application/json"})
+        c.request("POST", "/api/conversations/%s/messages" % conv["id"], body,
+                  {"Content-Type": "application/json", "X-AgentCoreo-Key": self.app.access_key})
         r = c.getresponse()
         while b"event: approval\n" != r.fp.readline():
             pass

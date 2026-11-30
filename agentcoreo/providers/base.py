@@ -12,6 +12,8 @@ A provider streams events:
 from __future__ import annotations
 
 import json
+import urllib.error
+import urllib.parse
 import urllib.request
 from typing import Any, Dict, Iterator, List
 
@@ -27,6 +29,24 @@ class Provider:
         raise NotImplementedError
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None  # a redirect would take the key and the conversation to another address
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
+def safe_base_url(url: str) -> bool:
+    """https anywhere, or plain http to this computer only."""
+    try:
+        parts = urllib.parse.urlsplit(url)
+        return bool(parts.hostname) and (
+            parts.scheme == "https" or (parts.scheme == "http" and parts.hostname in ("127.0.0.1", "localhost", "::1")))
+    except ValueError:
+        return False
+
+
 def post_lines(url: str, body: Dict[str, Any], headers: Dict[str, str], timeout: float = 300) -> Iterator[str]:
     """POST JSON and yield the response body line by line as it arrives."""
     data = json.dumps(body).encode("utf-8")
@@ -35,7 +55,7 @@ def post_lines(url: str, body: Dict[str, Any], headers: Dict[str, str], timeout:
     for k, v in headers.items():
         req.add_header(k, v)
     try:
-        resp = urllib.request.urlopen(req, timeout=timeout)
+        resp = _opener.open(req, timeout=timeout)
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", "replace")[:2000]
         raise ProviderError("HTTP %s from %s: %s" % (e.code, url, detail)) from None

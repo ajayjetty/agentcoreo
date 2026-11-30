@@ -7,6 +7,7 @@ import mimetypes
 import os
 import queue
 import re
+import secrets
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, Optional, Tuple
@@ -17,8 +18,10 @@ from .convert import ConvertError, to_text
 from .approval import ApprovalGate
 from .loop import Agent
 from .providers import PROVIDERS, Provider, ProviderError, build_provider
+from .providers.base import safe_base_url
 from .store import Store
 from .tools import tool_map
+from .tools.message import secret_problem
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 SETTING_FIELDS = ("provider", "model", "base_url")
@@ -34,6 +37,7 @@ class App:
                  key_store: Any = keys) -> None:
         self.store = store
         self.workspace = os.path.realpath(workspace)
+        self.access_key = secrets.token_urlsafe(32)  # new at every start; only the start link carries it
         self.gate = ApprovalGate()
         self.agent = Agent(store, self.gate, tool_map(), self.workspace, key_store)
         self.keys = key_store
@@ -96,14 +100,21 @@ def make_handler(app: App):
             if host not in ALLOWED_HOSTS:
                 raise HttpError(403, "This server only answers on 127.0.0.1 or localhost.")
             origin = self.headers.get("Origin")
-            if origin and urlparse(origin).hostname not in ALLOWED_HOSTS:
+            if origin and origin != "http://" + self.headers.get("Host", ""):
                 raise HttpError(403, "Requests from other sites are refused.")
+            if urlparse(self.path).path.startswith("/api/"):
+                given = (self.headers.get("X-AgentCoreo-Key") or "").encode("utf-8", "replace")
+                if not secrets.compare_digest(given, app.access_key.encode("utf-8")):
+                    raise HttpError(401, "Open AgentCoreo with the link it printed when it started.")
             if self.command in ("POST", "PUT", "PATCH"):
                 if not (self.headers.get("Content-Type") or "").startswith("application/json"):
                     raise HttpError(415, "Send JSON.")
 
         def _body(self) -> Dict[str, Any]:
-            n = int(self.headers.get("Content-Length") or 0)
+            length = self.headers.get("Content-Length") or "0"
+            if not (length.isascii() and length.isdigit()):
+                raise HttpError(400, "Bad Content-Length.")
+            n = int(length)
             if not n:
                 return {}
             try:
@@ -119,11 +130,16 @@ def make_handler(app: App):
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
+            self.send_header("Connection", "close")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             self.wfile.write(data)
 
         def _dispatch(self) -> None:
             path = urlparse(self.path).path
+            # One request per connection: an unread body can never be taken for a second request.
+            self.close_connection = True
             try:
                 self._guard()
                 for method, pattern, name in ROUTES:
@@ -150,7 +166,10 @@ def make_handler(app: App):
             self.send_response(200)
             self.send_header("Content-Type", mimetypes.guess_type(full)[0] or "application/octet-stream")
             self.send_header("Content-Length", str(len(data)))
-            self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self'; script-src 'self'")
+            self.send_header("Connection", "close")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; "
+                             "frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
             self.end_headers()
             self.wfile.write(data)
 
@@ -280,6 +299,8 @@ def make_handler(app: App):
             body = self._body()
             if body.get("provider") is not None and body["provider"] not in PROVIDERS:
                 raise HttpError(400, "Unknown provider.")
+            if body.get("base_url") and not (isinstance(body["base_url"], str) and safe_base_url(body["base_url"])):
+                raise HttpError(400, "The base URL must be https, or http on this computer.")
             app.store.set_settings({k: body[k] for k in SETTING_FIELDS if body.get(k) is not None})
             if body.get("api_key"):
                 provider = body.get("provider") or app.store.get_settings().get("provider", "")
@@ -354,8 +375,9 @@ def make_handler(app: App):
             channel, secret = body.get("channel"), body.get("secret")
             if channel not in ("slack", "telegram") or not isinstance(secret, str) or not secret.strip():
                 raise HttpError(400, "Choose a channel and paste its secret.")
-            if channel == "slack" and not secret.strip().startswith("https://"):
-                raise HttpError(400, "A Slack webhook starts with https://.")
+            problem = secret_problem(channel, secret.strip())
+            if problem:
+                raise HttpError(400, problem)
             if channel == "telegram" and not str(body.get("chat_id") or "").strip():
                 raise HttpError(400, "Telegram also needs a chat id.")
             try:

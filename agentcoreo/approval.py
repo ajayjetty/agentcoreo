@@ -27,12 +27,12 @@ class ApprovalGate:
                 "arguments": arguments, "event": threading.Event(), "approved": False}
         with self._lock:
             self._pending[item["id"]] = item
-        announce({"id": item["id"], "tool": tool, "arguments": arguments})
         try:
+            announce({"id": item["id"], "tool": tool, "arguments": arguments})
             while not item["event"].wait(0.25):
                 if cancelled is not None and cancelled.is_set():
                     return False
-            return bool(item["approved"])
+            return bool(item["approved"]) and not (cancelled is not None and cancelled.is_set())
         finally:
             with self._lock:
                 self._pending.pop(item["id"], None)
@@ -40,10 +40,10 @@ class ApprovalGate:
     def answer(self, approval_id: str, approved: bool) -> bool:
         with self._lock:
             item = self._pending.get(approval_id)
-        if item is None:
-            return False
-        item["approved"] = bool(approved)
-        item["event"].set()
+            if item is None or item["event"].is_set():  # the first answer stands
+                return False
+            item["approved"] = bool(approved)
+            item["event"].set()
         return True
 
     def pending(self, conversation_id: Optional[str] = None) -> List[Dict[str, Any]]:

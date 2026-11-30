@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import subprocess
 
+from ..keys import without_keys
 from .base import CHANGES, Tool, ToolError, schema
 
 TIMEOUT_SECONDS = 300  # a stuck command is stopped; output is never shortened
@@ -12,7 +13,7 @@ def run_command(command, workspace):
     """Returns the exit code and the full report."""
     try:
         done = subprocess.run(
-            command, shell=True, cwd=workspace, capture_output=True, text=True, timeout=TIMEOUT_SECONDS
+            command, shell=True, cwd=workspace, env=without_keys(), capture_output=True, text=True, timeout=TIMEOUT_SECONDS
         )
     except subprocess.TimeoutExpired:
         raise ToolError("The command was stopped after %d seconds." % TIMEOUT_SECONDS) from None

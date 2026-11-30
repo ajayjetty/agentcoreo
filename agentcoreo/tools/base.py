@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import os
 from dataclasses import dataclass
-from typing import Any, Callable, Dict
+from typing import Any, Callable, Dict, Optional
 
 READS = "reads"
 CHANGES = "changes"
@@ -29,6 +29,10 @@ class Tool:
     parameters: Dict[str, Any]
     kind: str  # READS or CHANGES; CHANGES always waits for a yes
     run: Callable[[Dict[str, Any], ToolContext], str]
+    asks_for: Optional[Callable[[Dict[str, Any], ToolContext], bool]] = None  # a reading tool that sometimes asks
+
+    def asks(self, args: Dict[str, Any], ctx: ToolContext) -> bool:
+        return self.kind == CHANGES or (self.asks_for is not None and self.asks_for(args, ctx))
 
     def spec(self) -> Dict[str, Any]:
         return {"name": self.name, "description": self.description, "parameters": self.parameters}

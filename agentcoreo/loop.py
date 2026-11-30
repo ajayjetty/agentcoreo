@@ -55,7 +55,7 @@ class Agent:
         cancelled: Optional[threading.Event] = None,
     ) -> None:
         cancelled = cancelled or threading.Event()
-        self._turn(provider, conversation_id, user_text, emit, cancelled, self.tools)
+        self._turn(provider, conversation_id, user_text, emit, cancelled, self.tools, typed=True)
         self._end(emit, cancelled)
 
     @staticmethod
@@ -71,8 +71,8 @@ class Agent:
         The check is a shell command, so every run of it waits at the same gate.
         """
         cancelled = cancelled or threading.Event()
-        cid, text = goal["conversation_id"], user_text
-        while self._turn(provider, cid, text, emit, cancelled, self.tools):
+        cid, text, typed = goal["conversation_id"], user_text, True
+        while self._turn(provider, cid, text, emit, cancelled, self.tools, typed):
             arguments = {"command": goal["check_command"]}
             if not self.gate.ask(cid, "run_shell", arguments, lambda a: emit("approval", a), cancelled):
                 self.store.log_tool_run(cid, "run_shell", arguments, CHANGES, "denied", False, "The goal check did not run.")
@@ -87,6 +87,7 @@ class Agent:
                 self.store.finish_goal(goal["id"], "passed")
                 emit("goal", {"status": "passed"})
                 break
+            typed = False  # command output is not the user's word
             text = "The goal's check did not pass.\n" + report
         self._end(emit, cancelled)
 
@@ -97,7 +98,7 @@ class Agent:
 
         def relay(kind: str, data: Dict[str, Any]) -> None:
             if kind == "approval":
-                emit(kind, data)
+                emit(kind, dict(data, helper=True))
             elif kind == "error":
                 errors.append(data["message"])
 
@@ -110,9 +111,9 @@ class Agent:
         return self.store.messages(conv)[-1]["content"]
 
     def _turn(self, provider: Provider, conversation_id: str, user_text: str, emit: Emit,
-              cancelled: threading.Event, tools: Dict[str, Tool]) -> bool:
+              cancelled: threading.Event, tools: Dict[str, Tool], typed: bool = False) -> bool:
         """One request through to the answer. True when the model finished; False on an error or stop."""
-        saved = self.store.add_message(conversation_id, "user", user_text)
+        saved = self.store.add_message(conversation_id, "user", user_text, typed=typed)
         emit("message", saved)
         specs = [t.spec() for t in tools.values()]
         ctx = ToolContext(self.workspace, self.store, conversation_id, self.keys)
@@ -150,7 +151,7 @@ class Agent:
         if tool is None:
             return "There is no tool named %s." % call["name"]
         decision = "not_needed"
-        if tool.kind == CHANGES:
+        if tool.asks(call["arguments"], ctx):
             approved = self.gate.ask(
                 ctx.conversation_id, tool.name, call["arguments"], lambda a: emit("approval", a), cancelled
             )

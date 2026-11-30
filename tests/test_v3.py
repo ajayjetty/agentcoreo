@@ -45,6 +45,9 @@ def receiver(test, status=200):
 
 class V3ToolsTest(unittest.TestCase):
     def setUp(self):
+        p = mock.patch.object(message, "secret_problem", lambda c, s: None)  # the stand-in receiver is local
+        p.start()
+        self.addCleanup(p.stop)
         self.keys = FakeKeys()
         self.store = Store(":memory:")
         self.ctx = ToolContext(tempfile.gettempdir(), self.store, "c", self.keys)
@@ -101,18 +104,10 @@ class V3ToolsTest(unittest.TestCase):
                 self.t["render_page"].run({"url": url}, self.ctx)
 
     @unittest.skipUnless(os.environ.get("AGENTCOREO_CHROME_TEST"), "starts Chrome; set AGENTCOREO_CHROME_TEST=1")
-    def test_render_runs_scripts(self):
+    def test_render_runs_scripts_through_the_proxy(self):
         url, _ = receiver(self)
-        self.assertIn("after 42", render.dump_dom(render.find_chrome(), url, "MAP nothing.invalid ~NOTFOUND"))
-
-    @unittest.skipUnless(os.environ.get("AGENTCOREO_CHROME_TEST"), "starts Chrome; set AGENTCOREO_CHROME_TEST=1")
-    def test_rendered_page_cannot_reach_this_computer(self):
-        url, _ = receiver(self)
-        try:
-            out = render.dump_dom(render.find_chrome(), url, render.NO_LOCAL)
-        except ToolError:
-            return
-        self.assertNotIn("after 42", out)
+        with mock.patch("agentcoreo.tools.proxy.public_address", lambda h, p: "127.0.0.1"):
+            self.assertIn("after 42", render.dump_dom(render.find_chrome(), url))
 
 
 class V3ServerTest(RestCase):
@@ -122,6 +117,6 @@ class V3ServerTest(RestCase):
         self.assertEqual(self.req("GET", "/api/skills")[1], [])
         self.assertEqual(self.req("PUT", "/api/channels", {"channel": "slack", "secret": "http://x"})[0], 400)
         self.assertEqual(self.req("PUT", "/api/channels", {"channel": "telegram", "secret": "T"})[0], 400)
-        status, c = self.req("PUT", "/api/channels", {"channel": "telegram", "secret": "T", "chat_id": "9"})
+        status, c = self.req("PUT", "/api/channels", {"channel": "telegram", "secret": "1:Tok", "chat_id": "9"})
         self.assertEqual((status, c["connected"]["telegram"]), (200, True))
-        self.assertNotIn("T", self.app.store.get_settings().values())
+        self.assertNotIn("1:Tok", self.app.store.get_settings().values())

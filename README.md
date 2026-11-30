@@ -21,7 +21,7 @@ It needs nothing but Python 3.9 or newer. No packages to install.
    ```bash
    cd agentcoreo && python3 -m agentcoreo --workspace ~/agentcoreo-workspace
    ```
-   Your browser opens at http://127.0.0.1:8765/. Press Ctrl+C in the terminal to stop it.
+   Your browser opens. If it does not, open the link the terminal prints: it carries the key to this run. Press Ctrl+C in the terminal to stop it.
 
 It starts in **test mode**: no model, it repeats what you type. That proves the app works before you
 connect a model.
@@ -51,7 +51,7 @@ Paid services bill you for every message.
 | Write a file in the workspace | Yes |
 | Run a shell command in the workspace | Yes, shows the exact command |
 | Search the web (DuckDuckGo) | No |
-| Read a web page | No |
+| Read a web page | Only for a link you did not type and no search returned |
 | Search or read documents you added (text, Word, RTF, OpenDocument, under **Documents**) | No |
 | Remember a fact / look up facts | No; see them under **Memory** |
 | Forget a fact | Yes |
@@ -74,9 +74,15 @@ You can also **Stop** a reply, **Fork from here** on any answer, and **Edit and 
 
 ## Safety
 
-- The server only listens on 127.0.0.1 and refuses requests whose Host or Origin is another site.
+- The server only listens on 127.0.0.1. Every request needs the key in the link printed at start, and the
+  key changes at each start. Requests from other sites, local ones included, are refused.
+- A link you did not type, and no search returned, asks before it opens: it could carry private text out.
 - Every tool run is logged in the database with its inputs, result, and your yes or no.
 - Closing the window or pressing Stop counts as no for anything still waiting.
+- Keys are kept out of the database and out of commands the assistant runs. On macOS any program running
+  as you can still ask the keychain for them.
+- The workspace may not contain AgentCoreo or its data folder, so your whole home folder is refused.
+- A command you approve runs with all your rights. Read it first.
 
 ## Where things are kept
 

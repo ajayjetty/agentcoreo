@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 
 from .base import CHANGES, Tool, ToolError, schema
@@ -10,11 +11,35 @@ from .base import CHANGES, Tool, ToolError, schema
 TELEGRAM = "https://api.telegram.org"
 
 
+SLACK_HOSTS = ("hooks.slack.com", "hooks.slack-gov.com")
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+
+def secret_problem(channel, secret):
+    """Why this secret cannot be used, or None."""
+    if channel == "slack":
+        try:
+            parts = urllib.parse.urlsplit(secret)
+            good = parts.scheme == "https" and parts.netloc in SLACK_HOSTS
+        except ValueError:
+            good = False
+        return None if good else "A Slack webhook starts with https://hooks.slack.com/."
+    good = secret.isascii() and all(c.isalnum() or c in ":-_" for c in secret)
+    return None if good else "That is not a Telegram bot token."
+
+
 def _post(url, body):
     """The address holds a secret, so it never appears in an error."""
     req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), headers={"Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
+        with _opener.open(req, timeout=30) as resp:
             resp.read()
     except urllib.error.HTTPError as e:
         raise ToolError("The message was refused (HTTP %s)." % e.code) from None
@@ -31,6 +56,9 @@ def _send(args, ctx):
     secret = ctx.keys.get_key(channel) if ctx.keys else None
     if not secret:
         raise ToolError("%s is not connected. The user can connect it under Channels." % channel.capitalize())
+    problem = secret_problem(channel, secret)
+    if problem:
+        raise ToolError(problem)
     if channel == "slack":
         _post(secret, {"text": text})
     else:

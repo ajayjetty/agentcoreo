@@ -27,7 +27,8 @@ def public_address(host: str, port: int) -> str:
     for info in infos:
         ip = ipaddress.ip_address(info[4][0].split("%")[0])
         ip = getattr(ip, "ipv4_mapped", None) or ip
-        if not ip.is_global or ip.is_multicast:
+        wrapped = ip.version == 6 and (ip.sixtofour or ip.teredo or ip in ipaddress.ip_network("64:ff9b::/96"))
+        if wrapped or not ip.is_global or ip.is_multicast:
             raise ToolError("%s is on this computer or a private network, so it was not opened." % host)
     return infos[0][4][0]
 
@@ -176,8 +177,10 @@ WEB_SEARCH = Tool(
 
 FETCH_PAGE = Tool(
     name="fetch_page",
-    description="Fetch a web page and return its readable text.",
+    description="Fetch a web page and return its readable text. The user is asked first unless they typed this exact link or a search returned it.",
     parameters=schema({"url": {"type": "string", "description": "A full http or https link."}}, ["url"]),
     kind=READS,
     run=_fetch,
+    # A link the model wrote could carry private text to another computer, so it asks.
+    asks_for=lambda args, ctx: args.get("url") not in ctx.store.known_links(ctx.conversation_id),
 )

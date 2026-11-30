@@ -1,6 +1,12 @@
 import { readSse } from "./sse.js";
+import { visible } from "./visible.js";
 import { setupPanels } from "./panels.js";
 
+// The start link carries the key after "#"; this tab keeps it and takes it out of the address bar.
+if (location.hash.startsWith("#key=")) {
+  sessionStorage.setItem("key", location.hash.slice(5));
+  history.replaceState(null, "", "/");
+}
 const $ = (id) => document.getElementById(id);
 const state = { current: null, streamingEl: null, running: false };
 
@@ -12,14 +18,18 @@ const TOOL_LABELS = {
   save_skill: "Skill save", render_page: "Page in Chrome", send_message: "Message",
   delegate: "Helper",
 };
-const ASK_LABELS = { write_file: "AgentCoreo wants to write this file", run_shell: "AgentCoreo wants to run this command", forget: "AgentCoreo wants to forget this fact",
+const ASK_LABELS = {
+  fetch_page: "AgentCoreo wants to open this link, which you did not type", write_file: "AgentCoreo wants to write this file", run_shell: "AgentCoreo wants to run this command", forget: "AgentCoreo wants to forget this fact",
   save_skill: "AgentCoreo wants to save this skill", render_page: "AgentCoreo wants to open this page in Chrome",
   send_message: "AgentCoreo wants to send this message" };
 
 async function api(method, path, body) {
   const res = await fetch(path, {
     method,
-    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    headers: {
+      "X-AgentCoreo-Key": sessionStorage.getItem("key") || "",
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!res.ok) {
@@ -153,8 +163,8 @@ function describeArgs(call) {
 function renderApproval(a) {
   const card = el("div", "approval");
   card.dataset.id = a.id;
-  card.append(el("strong", "", ASK_LABELS[a.tool] || "AgentCoreo wants to use " + a.tool));
-  card.append(el("pre", "", describeArgs({ name: a.tool, arguments: a.arguments })));
+  card.append(el("strong", "", (a.helper ? "Asked by a helper. " : "") + (ASK_LABELS[a.tool] || "AgentCoreo wants to use " + a.tool)));
+  card.append(el("pre", "", visible(describeArgs({ name: a.tool, arguments: a.arguments }))));
   const row = el("div", "row");
   const yes = el("button", "primary", "Yes, do it");
   const no = el("button", "", "No");

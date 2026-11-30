@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Callable, Dict, Optional
 
 from .anthropic import AnthropicProvider
-from .base import Provider, ProviderError
+from .base import Provider, ProviderError, safe_base_url
 from .fake import FakeProvider
 from .ollama import OllamaProvider
 from .openai_compat import OpenAICompatProvider
@@ -16,6 +16,8 @@ def build_provider(settings: Dict[str, str], get_key: Callable[[str], Optional[s
     kind = settings.get("provider", "fake")
     model = settings.get("model", "")
     base_url = settings.get("base_url", "")
+    if base_url and not safe_base_url(base_url):
+        raise ProviderError("The base URL must be https, or http on this computer.")
     if kind == "fake":
         return FakeProvider()
     if kind == "anthropic":

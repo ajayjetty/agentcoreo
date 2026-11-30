@@ -8,12 +8,13 @@ import subprocess
 import tempfile
 import urllib.parse
 
+from ..keys import without_keys
 from .base import CHANGES, Tool, ToolError, schema
+from .proxy import CheckingProxy
 from .web import html_to_text, public_address
 
 CHROME = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "google-chrome", "chromium"]
 TIMEOUT_SECONDS = 90  # a stuck page is stopped; its text is never shortened
-NO_LOCAL = "MAP localhost ~NOTFOUND, MAP 127.* ~NOTFOUND, MAP 10.* ~NOTFOUND, MAP 192.168.* ~NOTFOUND, MAP 169.254.* ~NOTFOUND"
 
 
 def find_chrome():
@@ -37,16 +38,17 @@ def _render(args, ctx):
     chrome = find_chrome()
     if chrome is None:
         raise ToolError("Google Chrome is not installed.")
-    return html_to_text(dump_dom(chrome, url, NO_LOCAL))
+    return html_to_text(dump_dom(chrome, url))
 
 
-def dump_dom(chrome, url, resolver_rules):
-    with _Temp() as profile:
+def dump_dom(chrome, url):
+    with _Temp() as profile, CheckingProxy() as proxy:
         proc = subprocess.Popen(
             [chrome, "--headless=new", "--disable-gpu", "--no-first-run", "--disable-extensions", "--disable-background-networking",
-             "--host-resolver-rules=" + resolver_rules, "--user-data-dir=" + profile, "--virtual-time-budget=8000",
+             "--proxy-server=" + proxy, "--proxy-bypass-list=<-loopback>", "--disable-quic",
+             "--force-webrtc-ip-handling-policy=disable_non_proxied_udp", "--disable-component-update", "--user-data-dir=" + profile, "--virtual-time-budget=8000",
              "--dump-dom", url],
-            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True,
+            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, start_new_session=True, env=without_keys(),
         )
         try:
             out, _ = proc.communicate(timeout=TIMEOUT_SECONDS)

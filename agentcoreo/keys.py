@@ -4,7 +4,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-from typing import Optional
+from typing import Dict, Optional
 
 SERVICE = "agentcoreo"
 ENV = {"anthropic": "AGENTCOREO_ANTHROPIC_API_KEY", "openai_compat": "AGENTCOREO_OPENAI_API_KEY",
@@ -32,9 +32,15 @@ def has_key(provider: str) -> bool:
 def save_key(provider: str, key: str) -> None:
     if sys.platform != "darwin":
         raise RuntimeError("Saving keys needs the macOS keychain. Set %s instead." % ENV.get(provider, "an env var"))
-    done = subprocess.run(
-        ["security", "add-generic-password", "-U", "-s", SERVICE, "-a", provider, "-w", key],
-        capture_output=True, text=True,
-    )
-    if done.returncode != 0:
-        raise RuntimeError("The keychain refused the key: %s" % done.stderr.strip())
+    # The key goes in on standard input: a command line can be read by other programs.
+    if not key or any(c in "\"'\\" or c.isspace() or not c.isprintable() for c in key):
+        raise RuntimeError("That is not a key: it has a space, quote or hidden character in it.")
+    command = 'add-generic-password -U -s %s -a %s -w "%s"\n' % (SERVICE, provider, key)
+    done = subprocess.run(["security", "-i"], input=command, capture_output=True, text=True)
+    if done.returncode != 0 or done.stderr.strip():
+        raise RuntimeError("The keychain refused the key.")
+
+
+def without_keys() -> Dict[str, str]:
+    """The environment for a command or program started for the model: no keys in it."""
+    return {k: v for k, v in os.environ.items() if k not in ENV.values()}

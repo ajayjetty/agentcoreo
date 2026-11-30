@@ -10,6 +10,21 @@ from .server import App, make_server
 from .store import Store
 
 
+def open_store(data: str) -> Store:
+    """Conversations and memory, readable by this user only."""
+    os.makedirs(data, mode=0o700, exist_ok=True)
+    os.chmod(data, 0o700)
+    path = os.path.join(data, "agentcoreo.sqlite3")
+    os.close(os.open(path, os.O_CREAT | os.O_RDWR, 0o600))
+    os.chmod(path, 0o600)
+    return Store(path)
+
+
+def holds(outer: str, inner: str) -> bool:
+    outer, inner = os.path.realpath(outer), os.path.realpath(inner)
+    return os.path.commonpath([outer, inner]) == outer
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="agentcoreo", description="A local AI assistant that asks before it changes anything.")
     p.add_argument("--workspace", required=True, help="The folder AgentCoreo may read, write and run commands in.")
@@ -21,10 +36,15 @@ def main(argv=None) -> int:
     if not os.path.isdir(workspace):
         print("The workspace folder does not exist: %s" % workspace, file=sys.stderr)
         return 2
-    os.makedirs(args.data, exist_ok=True)
-    store = Store(os.path.join(args.data, "agentcoreo.sqlite3"))
-    server = make_server(App(store, workspace), args.port)
-    url = "http://127.0.0.1:%d/" % server.server_address[1]
+    data, code = os.path.expanduser(args.data), os.path.dirname(os.path.abspath(__file__))
+    if holds(workspace, data) or holds(data, workspace) or holds(workspace, code):
+        print("The workspace must not contain AgentCoreo itself or its data (%s). Pick another folder, for example "
+              "a new empty one." % data, file=sys.stderr)
+        return 2
+    store = open_store(data)
+    app = App(store, workspace)
+    server = make_server(app, args.port)
+    url = "http://127.0.0.1:%d/#key=%s" % (server.server_address[1], app.access_key)
     print("AgentCoreo is running at %s (workspace: %s). Press Ctrl+C to stop." % (url, os.path.realpath(workspace)))
     if not args.no_browser:
         webbrowser.open(url)

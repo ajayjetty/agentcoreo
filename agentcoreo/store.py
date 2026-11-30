@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS messages (
     content TEXT NOT NULL,
     tool_calls TEXT,
     tool_call_id TEXT,
-    created_at REAL NOT NULL
+    created_at REAL NOT NULL,
+    typed INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS messages_by_conversation ON messages(conversation_id, seq);
 CREATE TABLE IF NOT EXISTS facts (
@@ -113,6 +114,9 @@ class Store:
         with self._lock:
             self._db.execute("PRAGMA foreign_keys = ON")
             self._db.executescript(SCHEMA)
+            columns = {r["name"] for r in self._db.execute("PRAGMA table_info(messages)")}
+            if "typed" not in columns:  # older messages cannot be told apart from app text, so none are trusted
+                self._db.execute("ALTER TABLE messages ADD COLUMN typed INTEGER NOT NULL DEFAULT 0")
             columns = {r["name"] for r in self._db.execute("PRAGMA table_info(facts)")}
             if "closed_at" not in columns:  # databases made before V2
                 self._db.execute("ALTER TABLE facts ADD COLUMN closed_at REAL")
@@ -156,6 +160,7 @@ class Store:
         content: str,
         tool_calls: Optional[List[Dict[str, Any]]] = None,
         tool_call_id: Optional[str] = None,
+        typed: bool = False,
     ) -> Dict[str, Any]:
         now = time.time()
         with self._lock:
@@ -171,10 +176,11 @@ class Store:
                 "tool_calls": json.dumps(tool_calls) if tool_calls else None,
                 "tool_call_id": tool_call_id,
                 "created_at": now,
+                "typed": int(typed),
             }
             self._db.execute(
                 "INSERT INTO messages VALUES (:id, :conversation_id, :seq, :role, :content, :tool_calls,"
-                " :tool_call_id, :created_at)",
+                " :tool_call_id, :created_at, :typed)",
                 row,
             )
             self._db.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (now, conversation_id))
@@ -194,6 +200,17 @@ class Store:
         out["tool_calls"] = json.loads(row["tool_calls"]) if row.get("tool_calls") else []
         return out
 
+    def known_links(self, conversation_id: str) -> set:
+        """Exact links the user typed, or a web search returned, in this conversation."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT content FROM messages WHERE conversation_id = ? AND role = 'user' AND typed = 1"
+                " UNION ALL SELECT result FROM tool_runs WHERE conversation_id = ? AND tool = 'web_search' AND ok = 1",
+                (conversation_id, conversation_id),
+            ).fetchall()
+        words = {w for r in rows for w in r["content"].split()}
+        return words | {w.rstrip(".,;:!?)]}>\"'") for w in words}
+
     def fork(self, conversation_id: str, up_to_message_id: str, include_message: bool = True) -> Dict[str, Any]:
         """Copy a conversation into a new one, ending at the given message.
 
@@ -211,7 +228,7 @@ class Store:
         end = cut + 1 if include_message else cut
         new = self.create_conversation(title=source["title"] + " (fork)", forked_from=conversation_id)
         for m in history[:end]:
-            self.add_message(new["id"], m["role"], m["content"], m["tool_calls"] or None, m["tool_call_id"])
+            self.add_message(new["id"], m["role"], m["content"], m["tool_calls"] or None, m["tool_call_id"], bool(m["typed"]))
         return new
 
     def search_messages(self, text: str) -> List[Dict[str, Any]]:

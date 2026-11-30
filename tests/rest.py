@@ -42,6 +42,7 @@ class RestCase(unittest.TestCase):
     def req(self, method, path, body=None, headers=None):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         h = {"Content-Type": "application/json"} if body is not None else {}
+        h["X-AgentCoreo-Key"] = self.app.access_key
         h.update(headers or {})
         c.request(method, path, json.dumps(body) if body is not None else None, h)
         r = c.getresponse()
@@ -52,7 +53,7 @@ class RestCase(unittest.TestCase):
     def stream(self, cid, text, on_event=None):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         c.request("POST", "/api/conversations/%s/messages" % cid, json.dumps({"text": text}),
-                  {"Content-Type": "application/json"})
+                  {"Content-Type": "application/json", "X-AgentCoreo-Key": self.app.access_key})
         r = c.getresponse()
         self.assertEqual(r.status, 200)
         events, kind = [], None
