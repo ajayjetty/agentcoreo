@@ -45,7 +45,7 @@ def main(argv=None) -> int:
     app = App(store, workspace)
     server = make_server(app, args.port)
     url = "http://127.0.0.1:%d/#key=%s" % (server.server_address[1], app.access_key)
-    print("AgentCoreo is running at %s (workspace: %s). Press Ctrl+C to stop." % (url, os.path.realpath(workspace)))
+    print("AgentCoreo is running at %s (workspace: %s). Press Ctrl+C to stop." % (url, os.path.realpath(workspace)), flush=True)
     if not args.no_browser:
         webbrowser.open(url)
     try:
