@@ -164,7 +164,7 @@ Not built, and why:
 | PDF reading, desktop shell | Need packages |
 | Subscription sign-in | Needs a real account; row-bot shows these flows break |
 | Dictation | Chrome sends the audio to an outside service |
-| Full browser control (clicking, forms) | Not attempted; V3 renders pages only |
+| Signing in, new tabs, frames and uploads in the browser tool | Passwords are never typed; the rest not attempted |
 
 ## Corrections (2026-11-29)
 

@@ -53,12 +53,13 @@ Paid services bill you for every message.
 | Search the web (DuckDuckGo) | No |
 | Read a web page | Only for a link you did not type and no search returned |
 | Search or read documents you added (text, Word, RTF, OpenDocument, under **Documents**) | No |
-| Remember a fact / look up facts | No; see them under **Memory** |
+| Remember or look up facts, see them under **Memory** | Remembering asks once the chat holds text that is not yours |
 | Forget a fact | Yes |
 | Use a skill | No |
 | Save a skill | Yes |
 | Open a page in headless Chrome (for pages that need scripts) | Yes |
 | Send a message to your Slack or Telegram | Yes, shows the exact text |
+| Open a page, click or type on it in a private Chrome | Yes, shows the real item and where it goes; never a password |
 | Hand a piece of work to a helper | No; each change the helper makes asks |
 
 **Goals** keep going until a check command you choose succeeds; every check asks you. **Brief** shows what is

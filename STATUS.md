@@ -19,8 +19,7 @@ Updated 2026-11-29.
   narrow window on this computer: the app listens on 127.0.0.1 only, so a real phone cannot open it.
 - **Known limits:** goal runs have no round limit; each check waits for a yes. Voice sound was not listened to.
 - **Security review 11-29:** `tests/test_security.py`; 25 attacks worked before the fixes (commit c318a21 is the
-  red state) and none do now. Remaining: an approved command has the user's full rights; saved memory can be
-  steered by text the model reads (remember does not ask); keychain items are readable by programs run as the user.
+  red state) and none do now. Remaining: an approved command has the user's full rights; keychain items are readable by programs run as the user.
 - **Clean install 11-29:** fresh clone runs and every screen was driven on the fake model from an installed copy (setuptools'
   own install). `pip install` itself is not confirmed: offline it needs the `wheel` package. Not driven: a real channel,
   a real key save, sound, Word upload through the page.
@@ -29,7 +28,29 @@ Updated 2026-11-29.
 - **Real-model test estimate (not run):** the 4 model cases in HAND-TEST.md plus a link and a helper, about 25 model calls,
   at most 60. At 3,700 tokens in and 1,000 out per call: Opus 5.5 about $0.90, up to $2.10; Sonnet 5.5 about $0.45, up to
   $1.05; Haiku 5.5 about $0.02, up to $0.05. Prices from a 2026-11-03 list, token counts estimated, not measured.
-- **Pick for the next build:** PDF reading (one package), then meaning-based search. Both need a download yes.
-- **Next:** nothing left in the planned scope that is not blocked. Waiting on the owner: a real-model run, and whether
-  any item in the PLAN.md section 8 table should be unblocked.
+- **Second security pass 11-29:** `tests/test_security2.py`; commit 0109147 is the red state (8 Python, 1 page test). Fixed:
+  links planted through a search, memory steered by text the model read, folder check beaten by another spelling, access
+  of a shared data folder changed, start link on a command line, local model reached through a proxy, card display tricks.
+- **Browser control (v4.2.0):** open, read, click, type in a private headless Chrome; closes when the answer ends. The card
+  shows the real item and where its form goes; a change after the question stops the step; passwords refused. Tested in
+  real Chrome on a local page only, never a public site. Not handled: new tabs, frames, file upload, choosing in lists.
+- **Known limits:** an approved command has the user's full rights; a click can do whatever the page's own code does;
+  keychain items are readable by programs run as the user; the private start file was not opened in a real browser.
+- **Next:** nothing left that needs no yes.
+
+## Needs the owner
+
+| Item | What is needed |
+|---|---|
+| Real-model test | Yes, which key, about $0.90 on Opus 5.5 (estimate, up to about $2.10) |
+| PDF reading | Yes to download one package |
+| Confirm `pip install` | Yes to download the `wheel` package |
+| Meaning-based search | Yes to download an embedding model |
+| Desktop window | Yes to download one package |
+| Scheduled tasks, background brief, incoming messages | A change to the "no schedulers, ever" rule |
+| Server mode, use from a real phone | A change to the 127.0.0.1 rule |
+| Subscription sign-in | A real account |
+| Dictation | Accepting that audio goes to an outside service |
+| Real Slack or Telegram send | Yes and a channel |
+
 - **Rules:** repo stays private; no paid model calls without showing the cost first; never copy row-bot code.
