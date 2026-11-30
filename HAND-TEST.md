@@ -19,6 +19,6 @@ Start: `python3 -m agentcoreo --workspace ~/agentcoreo-workspace` and connect a 
    name, Biscuit. Click **New chat** and ask: `What is my dog called?`
    Expect: `Biscuit`.
 
-5. **Documents, tasks and forgetting.** Open Documents and add a Word file: its name is listed once.
+5. **Skills, documents, tasks and forgetting.** Open Skills and save one. Open Documents and add a Word file: its name is listed once.
    Open Tasks, save one, press Run: a new chat starts with it. In Memory press Forget: the fact moves
    under Earlier.

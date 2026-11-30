@@ -55,8 +55,12 @@ Paid services bill you for every message.
 | Search or read documents you added (text, Word, RTF, OpenDocument, under **Documents**) | No |
 | Remember a fact / look up facts | No; see them under **Memory** |
 | Forget a fact | Yes |
+| Use a skill | No |
+| Save a skill | Yes |
+| Open a page in headless Chrome (for pages that need scripts) | Yes |
+| Send a message to your Slack or Telegram | Yes, shows the exact text |
 
-**Tasks** keeps requests you use often; one runs only when you press Run. Fetching a page refuses
+**Channels** connects a Slack webhook or a Telegram bot for sending only. **Tasks** keeps requests you use often; one runs only when you press Run. Fetching a page refuses
 addresses on this computer or your private network. Word files need macOS.
 
 File tools refuse any path outside the workspace, including through symlinks. Shell commands start in

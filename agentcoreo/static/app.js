@@ -4,11 +4,13 @@ import { setupPanels } from "./panels.js";
 const $ = (id) => document.getElementById(id);
 const state = { current: null, streamingEl: null, running: false };
 
+// Neutral names: a step may have been refused or failed; its result says what happened.
 const TOOL_LABELS = {
-  read_file: "Read a file", write_file: "Write a file", web_search: "Searched the web",
-  fetch_page: "Read a web page", run_shell: "Ran a command", remember: "Saved to memory", recall: "Checked memory", forget: "Forgot a fact",
-  search_documents: "Searched documents", read_document: "Read a document",
-  use_skill: "Used a skill", save_skill: "Saved a skill", render_page: "Opened a page in Chrome", send_message: "Sent a message",
+  read_file: "File read", write_file: "File write", web_search: "Web search", fetch_page: "Web page",
+  run_shell: "Command", remember: "Memory save", recall: "Memory lookup", forget: "Memory forget",
+  search_documents: "Document search", read_document: "Document read", use_skill: "Skill",
+  save_skill: "Skill save", render_page: "Page in Chrome", send_message: "Message",
+  delegate: "Helper",
 };
 const ASK_LABELS = { write_file: "AgentCoreo wants to write this file", run_shell: "AgentCoreo wants to run this command", forget: "AgentCoreo wants to forget this fact",
   save_skill: "AgentCoreo wants to save this skill", render_page: "AgentCoreo wants to open this page in Chrome",
