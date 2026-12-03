@@ -135,3 +135,20 @@ class RealChromeTest(unittest.TestCase):
     def test_alert_does_not_hang(self):
         self.script = b"setTimeout(()=>alert(1),50)"
         self.assertIn("Welcome", self.go(call("browser_read"))[1])
+
+
+@unittest.skipUnless(os.environ.get("AGENTCOREO_CHROME_TEST"), "starts Chrome; set AGENTCOREO_CHROME_TEST=1")
+class ChooseInChromeTest(RealChromeTest):
+    def setUp(self):
+        super().setUp()
+        self.script = b"document.forms[0].insertAdjacentHTML('afterbegin', '<select name=size><option>Small<option>Large</select>')"
+
+    def test_choose_an_option(self):
+        out = self.go(call("browser_choose", item=0, option="Large"), call("browser_click", item=3))
+        self.assertIn("select: ", out[0])
+        self.assertIn("Large", self.cards[1]["arguments"]["option"])
+        sent = [urllib.parse.parse_qs(h.split("?")[1]) for h in self.hits if h.startswith("/done")]
+        self.assertEqual(sent[0]["size"], ["Large"])
+
+    def test_missing_option_refused(self):
+        self.assertIn("no option", self.go(call("browser_choose", item=0, option="Huge"))[1])
