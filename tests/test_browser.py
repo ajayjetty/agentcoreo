@@ -137,18 +137,17 @@ class RealChromeTest(unittest.TestCase):
         self.assertIn("Welcome", self.go(call("browser_read"))[1])
 
 
-@unittest.skipUnless(os.environ.get("AGENTCOREO_CHROME_TEST"), "starts Chrome; set AGENTCOREO_CHROME_TEST=1")
-class ChooseInChromeTest(RealChromeTest):
-    def setUp(self):
-        super().setUp()
-        self.script = b"document.forms[0].insertAdjacentHTML('afterbegin', '<select name=size><option>Small<option>Large</select>')"
+    LIST = b"document.forms[0].insertAdjacentHTML('afterbegin', '<select name=size><option>Small<option>Large</select>')"
 
     def test_choose_an_option(self):
+        self.script = self.LIST
         out = self.go(call("browser_choose", item=0, option="Large"), call("browser_click", item=3))
-        self.assertIn("select: ", out[0])
-        self.assertIn("Large", self.cards[1]["arguments"]["option"])
+        self.assertIn("[0] select: size (now Small)", out[0])
+        self.assertEqual(self.cards[1]["arguments"]["option"], "Large")
         sent = [urllib.parse.parse_qs(h.split("?")[1]) for h in self.hits if h.startswith("/done")]
         self.assertEqual(sent[0]["size"], ["Large"])
 
-    def test_missing_option_refused(self):
+    def test_missing_option_refused_before_asking(self):
+        self.script = self.LIST
         self.assertIn("no option", self.go(call("browser_choose", item=0, option="Huge"))[1])
+        self.assertEqual([c["tool"] for c in self.cards], ["browser_open"])

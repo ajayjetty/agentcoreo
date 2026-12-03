@@ -102,6 +102,22 @@ CREATE TABLE IF NOT EXISTS model_usage (
     output_tokens INTEGER NOT NULL,
     created_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS model_prices (
+    id TEXT PRIMARY KEY,
+    model TEXT NOT NULL,
+    input_per_million REAL NOT NULL CHECK (input_per_million >= 0),
+    output_per_million REAL NOT NULL CHECK (output_per_million >= 0),
+    cache_write_per_million REAL CHECK (cache_write_per_million >= 0),
+    cache_read_per_million REAL CHECK (cache_read_per_million >= 0),
+    created_at REAL NOT NULL,
+    replaced_by TEXT
+);
+CREATE TABLE IF NOT EXISTS usage_warning (
+    id TEXT PRIMARY KEY,
+    usd_per_chat REAL CHECK (usd_per_chat > 0),
+    created_at REAL NOT NULL,
+    replaced_by TEXT
+);
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -524,6 +540,64 @@ class Store:
         with self._lock:
             rows = self._db.execute("SELECT * FROM model_usage ORDER BY created_at").fetchall()
         return [dict(r) for r in rows]
+
+    def set_price(self, model: str, input_pm: float, output_pm: float,
+                  cache_write_pm: Optional[float] = None, cache_read_pm: Optional[float] = None) -> None:
+        """Prices are the user's own figures. A change keeps the old row, marked replaced."""
+        row = (_id(), model, input_pm, output_pm, cache_write_pm, cache_read_pm, time.time(), None)
+        with self._lock:
+            self._db.execute("UPDATE model_prices SET replaced_by = ? WHERE model = ? AND replaced_by IS NULL", (row[0], model))
+            self._db.execute("INSERT INTO model_prices VALUES (?, ?, ?, ?, ?, ?, ?, ?)", row)
+            self._db.commit()
+
+    def prices(self) -> Dict[str, Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute("SELECT * FROM model_prices WHERE replaced_by IS NULL").fetchall()
+        return {r["model"]: dict(r) for r in rows}
+
+    def set_warning(self, usd: Optional[float]) -> None:
+        rid = _id()
+        with self._lock:
+            self._db.execute("UPDATE usage_warning SET replaced_by = ? WHERE replaced_by IS NULL", (rid,))
+            self._db.execute("INSERT INTO usage_warning VALUES (?, ?, ?, NULL)", (rid, usd, time.time()))
+            self._db.commit()
+
+    def warning(self) -> Optional[float]:
+        with self._lock:
+            row = self._db.execute("SELECT usd_per_chat FROM usage_warning WHERE replaced_by IS NULL").fetchone()
+        return row["usd_per_chat"] if row else None
+
+    def usage_summary(self, conversation_id: Optional[str] = None) -> Dict[str, Any]:
+        """Tokens always. Dollars only when every model used has a price the user entered."""
+        sql = ("SELECT conversation_id, model, SUM(input_tokens) i, SUM(cache_write_tokens) cw, SUM(cache_read_tokens) cr,"
+               " SUM(output_tokens) o FROM model_usage%s GROUP BY conversation_id, model")
+        args = (conversation_id,) if conversation_id else ()
+        with self._lock:
+            rows = self._db.execute(sql % (" WHERE conversation_id = ?" if conversation_id else ""), args).fetchall()
+        prices = self.prices()
+        chats: Dict[str, Dict[str, Any]] = {}
+        total = {"input_tokens": 0, "output_tokens": 0, "usd": 0.0}
+        for r in rows:
+            c = chats.setdefault(r["conversation_id"], {"input_tokens": 0, "output_tokens": 0, "usd": 0.0})
+            p = prices.get(r["model"])
+            usd = None
+            if p:
+                cw = p["cache_write_per_million"] if p["cache_write_per_million"] is not None else p["input_per_million"]
+                cr = p["cache_read_per_million"] if p["cache_read_per_million"] is not None else p["input_per_million"]
+                usd = (r["i"] * p["input_per_million"] + r["cw"] * cw + r["cr"] * cr + r["o"] * p["output_per_million"]) / 1e6
+            for bucket in (c, total):
+                bucket["input_tokens"] += r["i"] + r["cw"] + r["cr"]
+                bucket["output_tokens"] += r["o"]
+                bucket["usd"] = None if usd is None or bucket["usd"] is None else bucket["usd"] + usd
+        return {"chats": chats, "total": total}
+
+    def backup(self) -> Dict[str, Any]:
+        """Every table, as stored. Keys are never in the database, so none are here."""
+        with self._lock:
+            names = [r["name"] for r in self._db.execute(
+                "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND sql NOT LIKE 'CREATE VIRTUAL%'"
+                " AND name NOT LIKE '%_fts%'")]
+            return {n: [dict(r) for r in self._db.execute('SELECT * FROM "%s"' % n)] for n in names}
 
     # settings ------------------------------------------------------------
     def get_settings(self) -> Dict[str, str]:

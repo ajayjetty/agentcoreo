@@ -24,8 +24,9 @@ LIST_JS = """(() => {
   self.label = (e) => {
     const kind = e.tagName === 'INPUT' ? 'input ' + e.type : e.tagName.toLowerCase();
     const text = (e.innerText || e.getAttribute('aria-label') || e.placeholder || e.name || (e.type === 'submit' ? e.value : '') || '').trim();
+    const chosen = e.tagName === 'SELECT' && e.selectedIndex >= 0 ? ' (now ' + e.options[e.selectedIndex].text.trim() + ')' : '';
     const to = e.tagName === 'A' ? ' -> ' + e.href : (e.form && e.form.action ? ' (form to ' + e.form.action + ')' : '');
-    return kind + ': ' + text + to;
+    return kind + ': ' + (e.tagName === 'SELECT' ? (e.name || e.getAttribute('aria-label') || '') : text) + chosen + to;
   };
   return JSON.stringify({url: location.href, title: document.title, text: document.body ? document.body.innerText : '',
                          items: self.items.map(self.label)});

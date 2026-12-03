@@ -76,6 +76,11 @@ ROUTES = [
     ("POST", r"/api/goals", "add_goal"),
     ("POST", r"/api/goals/([0-9a-f]+)/close", "close_goal"),
     ("GET", r"/api/brief", "brief"),
+    ("GET", r"/api/usage", "usage"),
+    ("PUT", r"/api/prices", "put_price"),
+    ("PUT", r"/api/usage-warning", "put_warning"),
+    ("GET", r"/api/conversations/([0-9a-f]+)/export", "export"),
+    ("GET", r"/api/backup", "backup"),
     ("GET", r"/api/search", "search"),
 ]
 
@@ -407,6 +412,52 @@ def make_handler(app: App):
                 "chats": app.store.list_conversations(),
                 "facts": app.store.recall(),
             })
+
+        def h_usage(self):
+            out = app.store.usage_summary()
+            out.update(prices=app.store.prices(), warning=app.store.warning())
+            self._json(200, out)
+
+        def h_put_price(self):
+            body = self._body()
+            number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0
+            model = body.get("model")
+            if not (isinstance(model, str) and model.strip() and number(body.get("input")) and number(body.get("output"))):
+                raise HttpError(400, "Give the model name and its input and output prices per million tokens.")
+            extra = [body.get(k) for k in ("cache_write", "cache_read")]
+            if any(v is not None and not number(v) for v in extra):
+                raise HttpError(400, "Cache prices must be numbers.")
+            app.store.set_price(model.strip(), float(body["input"]), float(body["output"]), *extra)
+            self.h_usage()
+
+        def h_put_warning(self):
+            usd = self._body().get("usd")
+            if usd is not None and not (isinstance(usd, (int, float)) and not isinstance(usd, bool) and usd > 0):
+                raise HttpError(400, "The warning amount must be more than 0, or empty for none.")
+            app.store.set_warning(usd)
+            self.h_usage()
+
+        def h_export(self, cid):
+            conv = self._conversation(cid)
+            lines = ["# " + conv["title"], ""]
+            names = {"user": "You", "assistant": "AgentCoreo", "tool": "Step result"}
+            for m in app.store.messages(cid):
+                if m["content"]:
+                    lines += ["## " + names[m["role"]], "", m["content"], ""]
+                for c in m["tool_calls"]:
+                    lines += ["Step: %s %s" % (c["name"], json.dumps(c["arguments"], ensure_ascii=False)), ""]
+            data = "\n".join(lines).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/markdown; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Connection", "close")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(data)
+
+        def h_backup(self):
+            self._json(200, app.store.backup())
 
         def h_search(self):
             q = parse_qs(urlparse(self.path).query).get("q", [""])[0]

@@ -154,6 +154,7 @@ class Agent:
                         blocks.append(ev["block"])
                     elif ev["type"] == "usage":
                         self.store.log_usage(conversation_id, provider.name, getattr(provider, "model", ""), ev)
+                        emit("usage", self.chat_usage(conversation_id))
                     elif ev["type"] == "tool_call":
                         calls.append({"id": ev["id"], "name": ev["name"], "arguments": ev["arguments"]})
             except ProviderError as e:
@@ -179,6 +180,12 @@ class Agent:
                 result = "Stopped by the user. It did not run." if cancelled.is_set() else self._run_tool(ctx, call, emit, cancelled, tools)
                 emit("message", self.store.add_message(conversation_id, "tool", result, tool_call_id=call["id"]))
         return False
+
+    def chat_usage(self, conversation_id: str) -> Dict[str, Any]:
+        """Measured and shown; a warning never stops a turn."""
+        chat = self.store.usage_summary(conversation_id)["chats"].get(conversation_id, {"input_tokens": 0, "output_tokens": 0, "usd": 0.0})
+        warn = self.store.warning()
+        return dict(chat, warning=warn, over_warning=bool(warn and chat["usd"] is not None and chat["usd"] >= warn))
 
     def _run_tool(self, ctx: ToolContext, call: Dict[str, Any], emit: Emit, cancelled: threading.Event,
                   tools: Dict[str, Tool]) -> str:

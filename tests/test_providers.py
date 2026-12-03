@@ -84,6 +84,7 @@ class OpenAITest(unittest.TestCase):
             {"choices": [{"delta": {"content": "Ok"}}]},
             {"choices": [{"delta": {"tool_calls": [{"index": 0, "id": "c1", "function": {"name": "read_file", "arguments": "{\"pa"}}]}}]},
             {"choices": [{"delta": {"tool_calls": [{"index": 0, "function": {"arguments": "th\": \".\"}"}}]}}]},
+            {"choices": [{"delta": {}, "finish_reason": "tool_calls"}]},
         ]
         lines = []
         for c in chunks:
@@ -101,7 +102,7 @@ class OllamaTest(unittest.TestCase):
         lines = [json.dumps({"message": {"content": "Hi"}}),
                  json.dumps({"message": {"content": "", "tool_calls": [{"function": {"name": "recall", "arguments": {}}}]}}),
                  json.dumps({"done": True})]
-        self.assertEqual(list(parse_ollama_stream(iter(lines))), [
+        self.assertEqual([e for e in parse_ollama_stream(iter(lines)) if e["type"] != "usage"], [
             {"type": "text", "text": "Hi"}, {"type": "tool_call", "id": "ollama_1", "name": "recall", "arguments": {}}])
 
 

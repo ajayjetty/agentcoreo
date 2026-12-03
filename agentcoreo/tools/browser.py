@@ -41,11 +41,23 @@ def item(args, ctx):
     return b, n
 
 
+def option_label(b, n, wanted):
+    labels = b.run("self.items[%d].tagName === 'SELECT' ? [...self.items[%d].options].map(o => o.text.trim()) : null" % (n, n))
+    if labels is None:
+        raise ToolError("That item is not a list to choose from.")
+    if wanted not in labels:
+        raise ToolError("The list has no option %s. Its options: %s" % (json.dumps(wanted), "; ".join(labels)))
+    return labels.index(wanted)
+
+
 def facts(args, ctx):
     """What the card shows: the page and the item as they are now."""
     b, n = item(args, ctx)
     state = json.loads(b.run("JSON.stringify({url: location.href, label: self.label(self.items[%d])})" % n))
-    return {"page": state["url"], "on": state["label"]}
+    shown = {"page": state["url"], "on": state["label"]}
+    if "option" in args:
+        shown["option"] = str(args["option"]) if option_label(b, n, args["option"]) is not None else ""
+    return shown
 
 
 def same(args, ctx, b, n):
@@ -96,6 +108,16 @@ def _type(args, ctx):
     return report(b.look())
 
 
+def _choose(args, ctx):
+    b, n = item(args, ctx)
+    same(args, ctx, b, n)
+    index = option_label(b, n, args.get("option"))
+    b.run("(() => {const e = self.items[%d]; e.selectedIndex = %d; e.dispatchEvent(new Event('input', {bubbles: true}));"
+          " e.dispatchEvent(new Event('change', {bubbles: true}));})()" % (n, index))
+    b.settle(0.1)
+    return report(b.look())
+
+
 NUMBER = {"type": "integer", "description": "The item's number from the last page report."}
 BROWSER_OPEN = Tool("browser_open", "Open a page in a private headless browser to click or type on it. Not signed in anywhere. "
                     "The user is asked first.", schema({"url": {"type": "string"}}, ["url"]), CHANGES, _open)
@@ -104,3 +126,5 @@ BROWSER_CLICK = Tool("browser_click", "Click a numbered item on the open page. T
                      schema({"item": NUMBER}, ["item"]), CHANGES, _click, facts=facts)
 BROWSER_TYPE = Tool("browser_type", "Put text in a numbered item on the open page. Never a password. The user is asked first.",
                     schema({"item": NUMBER, "text": {"type": "string"}}, ["item", "text"]), CHANGES, _type, facts=facts)
+BROWSER_CHOOSE = Tool("browser_choose", "Choose an option, by its exact text, in a numbered list on the open page. The user is asked first.",
+                      schema({"item": NUMBER, "option": {"type": "string"}}, ["item", "option"]), CHANGES, _choose, facts=facts)

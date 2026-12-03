@@ -23,7 +23,7 @@ def to_ollama(system: str, messages: List[Dict[str, Any]]) -> List[Dict[str, Any
 
 
 def parse_ollama_stream(lines: Iterator[str]) -> Iterator[Dict[str, Any]]:
-    n = 0
+    n, done = 0, False
     for line in lines:
         if not line.strip():
             continue
@@ -38,8 +38,18 @@ def parse_ollama_stream(lines: Iterator[str]) -> Iterator[Dict[str, Any]]:
             fn = tc.get("function") or {}
             args = fn.get("arguments") or {}
             if isinstance(args, str):
-                args = json.loads(args or "{}")
+                try:
+                    args = json.loads(args or "{}")
+                except ValueError:
+                    raise ProviderError("The model sent a broken tool request. Send your message again.") from None
             yield {"type": "tool_call", "id": "ollama_%d" % n, "name": fn.get("name", ""), "arguments": args}
+        if ev.get("done"):
+            done = True
+            yield {"type": "usage", "input_tokens": ev.get("prompt_eval_count", 0), "output_tokens": ev.get("eval_count", 0)}
+            if ev.get("done_reason") == "length":
+                raise ProviderError("The answer was cut off: it reached the model's length limit.", "cut_off")
+    if not done:
+        raise ProviderError("The connection was lost before the answer was complete.", "cut_off")
 
 
 class OllamaProvider(Provider):
