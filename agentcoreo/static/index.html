@@ -19,12 +19,13 @@
       <button id="open-tasks">Tasks</button>
       <button id="open-skills">Skills</button>
       <button id="open-channels">Channels</button>
+      <button id="open-costs">Costs</button>
       <button id="open-memory">Memory</button>
       <button id="open-settings">Settings</button>
     </div>
   </aside>
   <main>
-    <header id="chat-head"><h1 id="chat-title">AgentCoreo</h1><span id="model-label"></span></header>
+    <header id="chat-head"><h1 id="chat-title">AgentCoreo</h1><span id="model-label"></span><span id="chat-usage" class="muted"></span><button id="export-chat" class="link" type="button" hidden>Save chat</button></header>
     <section id="messages" aria-live="polite"></section>
     <div id="error" role="alert" hidden></div>
     <form id="composer">
@@ -130,6 +131,25 @@
     <p class="muted">Where things stand now.</p>
     <p id="brief-error" class="problem" role="alert" hidden></p>
     <div id="brief-list"></div>
+    <form method="dialog" class="row"><button>Close</button></form>
+  </dialog>
+
+  <dialog id="costs">
+    <h2>Costs</h2>
+    <p class="muted">Tokens are counted for every answer. Dollars appear once you enter the prices you pay.</p>
+    <form id="price-form">
+      <label>Model name <input id="price-model" required></label>
+      <label>Dollars per million input tokens <input id="price-in" type="number" min="0" step="any" required></label>
+      <label>Dollars per million output tokens <input id="price-out" type="number" min="0" step="any" required></label>
+      <div class="row"><button class="primary">Save price</button></div>
+    </form>
+    <form id="warn-form">
+      <label>Warn me when a chat costs more than (dollars, empty for never) <input id="warn-usd" type="number" min="0" step="any"></label>
+      <div class="row"><button>Save warning</button></div>
+    </form>
+    <p><button id="backup" type="button">Save everything as one backup file</button></p>
+    <p id="costs-error" class="problem" role="alert" hidden></p>
+    <div id="costs-list"></div>
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 

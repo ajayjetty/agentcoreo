@@ -21,6 +21,27 @@ function toBase64(bytes) {
   return btoa(text);
 }
 
+function money(usd) {
+  return usd === null || usd === undefined ? "" : "$" + (usd < 1 ? usd.toFixed(4) : usd.toFixed(2));
+}
+
+export function usageLine(u) {
+  const tokens = (u.input_tokens + u.output_tokens).toLocaleString() + " tokens";
+  return u.usd === null ? tokens + ", no price entered" : tokens + ", " + money(u.usd);
+}
+
+export async function saveFile(api, path, name) {
+  const res = await api("GET", path);
+  const url = URL.createObjectURL(await res.blob());
+  const a = el("a");
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 export function setupPanels({ api, getJson, showError, runInNewChat, openChat }) {
   function panel(name, load) {
     const note = $(name + "-error");
@@ -157,5 +178,24 @@ export function setupPanels({ api, getJson, showError, runInNewChat, openChat })
     section("Chats", b.chats, (c) => c.title, (c) => c.id);
     section("Remembered", b.facts, (f) => f.entity + ", " + f.attribute + ": " + value(f));
   });
+  const costs = panel("costs", async (box) => {
+    const u = await getJson("/api/usage");
+    $("warn-usd").value = u.warning === null ? "" : u.warning;
+    const rows = Object.entries(u.prices).map(([m, p]) => m + ": $" + p.input_per_million + " in, $" + p.output_per_million + " out, per million tokens");
+    fill(box, rows, "No prices entered.", (r) => el("p", "", r));
+    box.prepend(el("p", "", "All chats: " + usageLine(u.total)));
+  });
+  $("price-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    costs.act(async () => {
+      await api("PUT", "/api/prices", { model: $("price-model").value, input: Number($("price-in").value), output: Number($("price-out").value) });
+      $("price-form").reset();
+    });
+  });
+  $("warn-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    costs.act(() => api("PUT", "/api/usage-warning", { usd: $("warn-usd").value === "" ? null : Number($("warn-usd").value) }));
+  });
+  $("backup").onclick = () => costs.act(() => saveFile(api, "/api/backup", "agentcoreo-backup.json"));
   return { panel, fill, el, button };
 }

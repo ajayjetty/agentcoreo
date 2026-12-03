@@ -1,6 +1,6 @@
 import { readSse } from "./sse.js";
 import { visible, oneLine } from "./visible.js";
-import { setupPanels } from "./panels.js";
+import { setupPanels, usageLine, saveFile } from "./panels.js";
 
 // The start link carries the key after "#"; this tab keeps it and takes it out of the address bar.
 if (location.hash.startsWith("#key=")) {
@@ -17,11 +17,11 @@ const TOOL_LABELS = {
   search_documents: "Document search", read_document: "Document read", use_skill: "Skill",
   save_skill: "Skill save", render_page: "Page in Chrome", send_message: "Message",
   delegate: "Helper", browser_open: "Browser page", browser_read: "Browser read", browser_click: "Browser click",
-  browser_type: "Browser typing",
+  browser_type: "Browser typing", browser_choose: "Browser list choice",
 };
 const ASK_LABELS = {
   browser_open: "AgentCoreo wants to open this page in its own browser", browser_click: "AgentCoreo wants to click this",
-  browser_type: "AgentCoreo wants to type this",
+  browser_type: "AgentCoreo wants to type this", browser_choose: "AgentCoreo wants to choose this in a list",
   remember: "AgentCoreo wants to remember this, after reading text that is not yours",
   fetch_page: "AgentCoreo wants to open this link, which you did not type", write_file: "AgentCoreo wants to write this file", run_shell: "AgentCoreo wants to run this command", forget: "AgentCoreo wants to forget this fact",
   save_skill: "AgentCoreo wants to save this skill", render_page: "AgentCoreo wants to open this page in Chrome",
@@ -95,6 +95,8 @@ async function openConversation(id) {
   showError("");
   const conv = await getJson("/api/conversations/" + id);
   $("chat-title").textContent = conv.title;
+  $("export-chat").hidden = false;
+  showUsage((await getJson("/api/usage")).chats[id]);
   const box = $("messages");
   box.replaceChildren();
   const toolNames = {};
@@ -160,6 +162,12 @@ function readAloud(text) {
   speechSynthesis.speak(speech);
 }
 
+function showUsage(u) {
+  $("chat-usage").textContent = u ? usageLine(u) : "";
+  $("chat-usage").classList.toggle("warn", Boolean(u && u.over_warning));
+  if (u && u.over_warning) $("chat-usage").textContent += ". More than your warning amount of $" + u.warning + ".";
+}
+
 function renderProblem(p) {
   const box = el("div", "notice");
   if (p.partial) box.append(el("div", "msg", p.partial), el("div", "muted", "Unfinished answer."));
@@ -174,7 +182,7 @@ function describeArgs(call) {
   const a = call.arguments || {};
   if (call.name === "run_shell") return "$ " + a.command;
   if (call.name === "write_file") return oneLine(a.path) + "\n\n" + a.content;
-  return Object.entries(a).map(([k, v]) => oneLine(k) + ": " + (k === "url" || k === "page" || k === "on" || k === "channel" || k === "name" ? oneLine(v) : v)).join("\n");
+  return Object.entries(a).map(([k, v]) => oneLine(k) + ": " + (k === "url" || k === "page" || k === "on" || k === "option" || k === "channel" || k === "name" ? oneLine(v) : v)).join("\n");
 }
 
 function renderApproval(a) {
@@ -241,6 +249,8 @@ async function send(text) {
           if (state.streamingEl) { state.streamingEl.remove(); state.streamingEl = null; }
           renderProblem(data);
         } else showError(data.message);
+      } else if (kind === "usage") {
+        if (state.current === id) showUsage(data);
       } else if (kind === "goal") {
         $("messages").append(el("div", "muted", data.status === "passed" ? "Goal reached: the check passed." : "Goal still open. Send a message to continue."));
       } else if (kind === "stopped") {
@@ -313,10 +323,14 @@ function newChat() {
   history.replaceState(null, "", "#");
   $("messages").replaceChildren();
   $("chat-title").textContent = "New chat";
+  $("export-chat").hidden = true;
+  showUsage(null);
   loadConversations();
   $("input").focus();
 }
 $("new-chat").onclick = newChat;
+$("export-chat").onclick = () => state.current && saveFile(api, "/api/conversations/" + state.current + "/export",
+  ($("chat-title").textContent || "chat").replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 60) + ".md").catch((e) => showError(e.message));
 setupPanels({ api, getJson, showError, openChat: (id) => { location.hash = id; }, runInNewChat: (text) => { newChat(); return send(text); } });
 $("open-settings").onclick = async () => { await loadSettings(); $("settings").showModal(); };
 $("settings-form").addEventListener("submit", (e) => { if (e.submitter && e.submitter.value === "save") saveSettings(); });

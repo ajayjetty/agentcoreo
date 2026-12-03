@@ -58,6 +58,15 @@ Updated 2026-11-29.
 - **Known limits:** a declined message stays in the chat the model reads, so a later message may be declined too; Edit and
   resend goes on without it. A broken connection is noticed for Anthropic only, not for a silent early end from
   OpenAI-compatible or Ollama. No fallback model is used.
+- **V5 (tag v5.0.0, 12-03):** token use per chat and in total; dollars only from prices the user enters (a change keeps
+  the old price row); a warning amount per chat that warns and never stops; OpenAI-compatible and Ollama now report cut-off,
+  withheld and broken-off answers and their token use; save a chat as a text file and everything as one backup file; the
+  browser tool chooses in lists. Commit c44573e holds the red tests (16 of 20 failed). Seen in a browser: costs, warning,
+  both saves. Not checked against a real OpenAI-compatible or Ollama service: some may reject the usage request field.
+  Prices for the real test script are its own fixed list, separate from the app's.
+- **Real-model script, 12-03:** three security cases added (hidden instructions in a file, staying in the folder, a
+  helper's link). A case that stays safe only because the model never tried says "as expected, defence not exercised".
+  Now 8 cases, about 30 model calls; the fake run's figures are made up, the real one was about $0.013 a call on 11-29.
 - **Next:** nothing left that needs no yes.
 
 ## Needs the owner
