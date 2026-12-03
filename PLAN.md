@@ -154,6 +154,11 @@ Every version keeps: one approval gate, 127.0.0.1 only, standard library only, n
 - **V4, works toward a result:** goals with a check command that must pass; delegating a piece to a
   helper agent through the same gate; a brief shown on demand; read aloud; phone layout.
 
+- **V5, knows what it costs and keeps your work (12-03):** token use per chat and in total, with dollars only from
+  prices the user enters, and an optional warning amount that warns and never stops; OpenAI-compatible and Ollama
+  answers that were cut off, filtered or broken off are reported like Anthropic ones, with their token use; a chat can be
+  saved as a text file, and everything as one backup file; the browser tool can choose an option in a list, behind the gate.
+
 Not built, and why:
 
 | Item | Reason |
