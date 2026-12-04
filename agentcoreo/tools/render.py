@@ -77,4 +77,5 @@ RENDER_PAGE = Tool(
     parameters=schema({"url": {"type": "string"}}, ["url"]),
     kind=CHANGES,
     run=_render,
+    source=lambda args, ctx: args["url"],
 )

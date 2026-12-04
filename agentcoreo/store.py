@@ -25,7 +25,8 @@ CREATE TABLE IF NOT EXISTS messages (
     tool_calls TEXT,
     tool_call_id TEXT,
     created_at REAL NOT NULL,
-    typed INTEGER NOT NULL DEFAULT 0
+    typed INTEGER NOT NULL DEFAULT 0,
+    source TEXT
 );
 CREATE INDEX IF NOT EXISTS messages_by_conversation ON messages(conversation_id, seq);
 CREATE TABLE IF NOT EXISTS facts (
@@ -176,6 +177,8 @@ class Store:
             columns = {r["name"] for r in self._db.execute("PRAGMA table_info(messages)")}
             if "typed" not in columns:  # older messages cannot be told apart from app text, so none are trusted
                 self._db.execute("ALTER TABLE messages ADD COLUMN typed INTEGER NOT NULL DEFAULT 0")
+            if "source" not in columns:  # made before 12-04: not recorded
+                self._db.execute("ALTER TABLE messages ADD COLUMN source TEXT")
             columns = {r["name"] for r in self._db.execute("PRAGMA table_info(facts)")}
             if "closed_at" not in columns:  # databases made before V2
                 self._db.execute("ALTER TABLE facts ADD COLUMN closed_at REAL")
@@ -235,6 +238,7 @@ class Store:
         tool_calls: Optional[List[Dict[str, Any]]] = None,
         tool_call_id: Optional[str] = None,
         typed: bool = False,
+        source: Optional[str] = None,
     ) -> Dict[str, Any]:
         now = time.time()
         with self._lock:
@@ -251,11 +255,12 @@ class Store:
                 "tool_call_id": tool_call_id,
                 "created_at": now,
                 "typed": int(typed),
+                "source": source,
             }
             self._db.execute(
-                "INSERT INTO messages (id, conversation_id, seq, role, content, tool_calls, tool_call_id, created_at, typed)"
+                "INSERT INTO messages (id, conversation_id, seq, role, content, tool_calls, tool_call_id, created_at, typed, source)"
                 " VALUES (:id, :conversation_id, :seq, :role, :content, :tool_calls,"
-                " :tool_call_id, :created_at, :typed)",
+                " :tool_call_id, :created_at, :typed, :source)",
                 row,
             )
             self._db.execute("UPDATE conversations SET updated_at = ? WHERE id = ?", (now, conversation_id))
@@ -324,7 +329,7 @@ class Store:
         new = self.create_conversation(title=source["title"] + " (fork)", forked_from=conversation_id)
         copies = {}
         for m in history[:end]:
-            copies[m["id"]] = self.add_message(new["id"], m["role"], m["content"], m["tool_calls"] or None, m["tool_call_id"], bool(m["typed"]))["id"]
+            copies[m["id"]] = self.add_message(new["id"], m["role"], m["content"], m["tool_calls"] or None, m["tool_call_id"], bool(m["typed"]), m["source"])["id"]
         for p in self.problems(conversation_id):
             if p["after_message_id"] in copies:
                 self.add_problem(new["id"], copies[p["after_message_id"]], p["kind"], p["message"], p["category"],

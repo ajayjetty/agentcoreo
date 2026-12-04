@@ -197,8 +197,9 @@ class Agent:
                 return not cancelled.is_set()
             for call in calls:
                 # Every call gets a result so the saved history stays valid for the model.
+                ctx.source = None
                 result = "Stopped by the user. It did not run." if cancelled.is_set() else self._run_tool(ctx, call, emit, cancelled, tools)
-                emit("message", self.store.add_message(conversation_id, "tool", result, tool_call_id=call["id"]))
+                emit("message", self.store.add_message(conversation_id, "tool", result, tool_call_id=call["id"], source=ctx.source))
         return False
 
     def chat_usage(self, conversation_id: str) -> Dict[str, Any]:
@@ -241,6 +242,7 @@ class Agent:
         emit("tool_start", {"tool_call_id": call["id"], "tool": tool.name})
         try:
             result, ok = tool.run(call["arguments"], ctx), True
+            ctx.source = tool.source(call["arguments"], ctx) if tool.source else None
         except ToolError as e:
             result, ok = "Error: %s" % e, False
         except Exception as e:  # a tool bug must not end the conversation; the model sees the error

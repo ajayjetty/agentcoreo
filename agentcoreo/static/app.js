@@ -8,7 +8,7 @@ if (location.hash.startsWith("#key=")) {
   history.replaceState(null, "", "/");
 }
 const $ = (id) => document.getElementById(id);
-const state = { current: null, streamingEl: null, running: false };
+const state = { current: null, streamingEl: null, running: false, looked: new Set() };
 
 // Neutral names: a step may have been refused or failed; its result says what happened.
 const TOOL_LABELS = {
@@ -113,6 +113,7 @@ async function openConversation(id) {
 function renderMessage(m, toolNames) {
   const box = $("messages");
   if (m.role === "user") {
+    state.looked.clear();
     const node = el("div", "msg user", m.content);
     const actions = el("div", "actions");
     const edit = el("button", "link", "Edit and resend");
@@ -135,11 +136,13 @@ function renderMessage(m, toolNames) {
       fork.type = "button";
       fork.onclick = () => forkAt(m);
       actions.append(fork);
+      if (!m.tool_calls.length && state.looked.size) node.append(el("div", "muted", "Looked at: " + [...state.looked].map(oneLine).join(", ")));
       node.append(actions);
       box.append(node);
     }
     for (const c of m.tool_calls || []) toolNames[c.id] = c;
   } else if (m.role === "tool") {
+    if (m.source) state.looked.add(m.source);
     const call = toolNames[m.tool_call_id] || { name: "tool", arguments: {} };
     const d = el("details", "tool");
     d.append(el("summary", "", TOOL_LABELS[call.name] || call.name));

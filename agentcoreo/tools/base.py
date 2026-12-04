@@ -22,6 +22,7 @@ class ToolContext:
     resources: Dict[str, Any] = field(default_factory=dict)  # closed when the turn ends
     shown: Any = None  # the facts on the card the user said yes to
     replaces: Any = None  # the file's bytes when the card was made; None for a new file
+    source: Optional[str] = None  # what the last step looked at, when it worked
     delegate: Any = None  # runs a task in a helper chat and returns its answer
 
 
@@ -38,6 +39,8 @@ class Tool:
     asks_for: Optional[Callable[[Dict[str, Any], ToolContext], bool]] = None  # a reading tool that sometimes asks
 
     facts: Optional[Callable[[Dict[str, Any], ToolContext], Dict[str, Any]]] = None  # what the app itself adds to the card
+
+    source: Optional[Callable[[Dict[str, Any], ToolContext], str]] = None  # what it looked at, in words for the user
 
     def asks(self, args: Dict[str, Any], ctx: ToolContext) -> bool:
         return self.kind == CHANGES or (self.asks_for is not None and self.asks_for(args, ctx))

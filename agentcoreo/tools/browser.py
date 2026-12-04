@@ -121,8 +121,10 @@ def _choose(args, ctx):
 
 NUMBER = {"type": "integer", "description": "The item's number from the last page report."}
 BROWSER_OPEN = Tool("browser_open", "Open a page in a private headless browser to click or type on it. Not signed in anywhere. "
-                    "The user is asked first.", schema({"url": {"type": "string"}}, ["url"]), CHANGES, _open)
-BROWSER_READ = Tool("browser_read", "Read the open page again, with its numbered items.", schema({}, []), READS, _read)
+                    "The user is asked first.", schema({"url": {"type": "string"}}, ["url"]), CHANGES, _open,
+                    source=lambda args, ctx: args["url"])
+BROWSER_READ = Tool("browser_read", "Read the open page again, with its numbered items.", schema({}, []), READS, _read,
+                    source=lambda args, ctx: ctx.resources["browser"].page["url"])
 BROWSER_CLICK = Tool("browser_click", "Click a numbered item on the open page. The user is asked first.",
                      schema({"item": NUMBER}, ["item"]), CHANGES, _click, facts=facts)
 BROWSER_TYPE = Tool("browser_type", "Put text in a numbered item on the open page. Never a password. The user is asked first.",

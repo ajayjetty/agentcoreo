@@ -25,6 +25,7 @@ USE_SKILL = Tool(
     parameters=schema({"name": {"type": "string"}}, ["name"]),
     kind=READS,
     run=_use,
+    source=lambda args, ctx: "skill " + args["name"],
 )
 
 SAVE_SKILL = Tool(

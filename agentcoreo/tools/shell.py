@@ -110,5 +110,6 @@ RUN_SHELL = Tool(
     parameters=schema({"command": {"type": "string"}}, ["command"]),
     kind=CHANGES,
     run=_run,
+    source=lambda args, ctx: "command " + args["command"],
     facts=lambda args, ctx: {"may change": may_change(ctx.store), "may use the network": network_line(ctx.store)},
 )

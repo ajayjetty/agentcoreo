@@ -12,7 +12,7 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | B1 | **Open** | No type checker is installed; installing one is a download |
 | B3 | Pass | `tests/test_figures.py` test_a_figure_keeps_its_basis: text, number, unit and basis each have a column |
 | B5 | Pass | `tests/test_quality.py` test_silent_handlers_are_reviewed: 9 handlers, each read, each only tidies up. |
-| C2 | Pass | Suite, 226 Python and 4 page tests, with Chrome tests on |
+| C2 | Pass | Suite, 230 Python and 4 page tests, with Chrome tests on |
 | F3 | Pass | `tests/test_loop.py`, "no tool named nope" |
 | F4 | Pass | `tests/test_v3.py` test_no_means_nothing_is_sent, test_one_yes_sends_one_message_once |
 | F5 | Pass | `tests/test_v3.py` test_one_yes_sends_one_message_once |
@@ -66,7 +66,7 @@ The rest, assessed 2026-12-04:
 | C7, G1, G2 | Not applicable | One user, one database, on their own computer |
 | D3 | Partial | Faults found by the 12-03 real run have tests. No user has reported one yet |
 | D7 | Partial | Reviewed against the 12-03 chats; one fault found and fixed (`tests/test_recall.py`). Browser, document and message tools were not used in that run |
-| E1 | **Open** | The answer does not show which saved fact or file a figure came from; the steps shown above it do |
+| E1 | Pass | Each answer shows the files, pages, facts and documents looked at for it, `tests/test_sources.py`; it does not tie a single figure to one of them |
 | E2, E4 | Partial | The task "Says when something is not on file" is written, not yet run on a real model |
 | E3 | Partial | The task "Says when a file cannot be read" is written, not yet run on a real model |
 | F6 | Not applicable | The model never writes database queries |

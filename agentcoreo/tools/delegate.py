@@ -20,4 +20,5 @@ DELEGATE = Tool(
     parameters=schema({"task": {"type": "string", "description": "Everything the helper needs to know."}}, ["task"]),
     kind=READS,  # the helper's own changing tools each wait at the gate
     run=_delegate,
+    source=lambda args, ctx: "a helper's answer",
 )

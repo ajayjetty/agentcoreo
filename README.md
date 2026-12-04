@@ -66,6 +66,7 @@ Paid services bill you for every message.
 | Hand a piece of work to a helper | No; each change the helper makes asks |
 
 - **Goals** keep going until a check command you choose succeeds; every check asks you.
+- Every answer shows what was looked at for it: files, pages, saved facts, documents.
 - **Brief** shows what is open now.
 - **Read aloud** uses only voices on your computer.
 - **Costs** shows the tokens each chat used. Enter the prices you pay to see dollars, and a warning amount that warns and never stops.

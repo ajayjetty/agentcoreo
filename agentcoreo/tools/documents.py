@@ -30,6 +30,7 @@ SEARCH_DOCUMENTS = Tool(
     parameters=schema({"query": {"type": "string"}}, ["query"]),
     kind=READS,
     run=_search,
+    source=lambda args, ctx: "documents, for: " + args["query"] if args["query"].strip() else "the list of documents",
 )
 
 READ_DOCUMENT = Tool(
@@ -38,4 +39,5 @@ READ_DOCUMENT = Tool(
     parameters=schema({"document_id": {"type": "string"}}, ["document_id"]),
     kind=READS,
     run=_read,
+    source=lambda args, ctx: ctx.store.get_document(args["document_id"])["name"],
 )

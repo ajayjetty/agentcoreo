@@ -174,6 +174,7 @@ WEB_SEARCH = Tool(
     parameters=schema({"query": {"type": "string"}}, ["query"]),
     kind=READS,
     run=_search,
+    source=lambda args, ctx: "web search, for: " + args["query"],
 )
 
 FETCH_PAGE = Tool(
@@ -182,6 +183,7 @@ FETCH_PAGE = Tool(
     parameters=schema({"url": {"type": "string", "description": "A full http or https link."}}, ["url"]),
     kind=READS,
     run=_fetch,
+    source=lambda args, ctx: args["url"],
     # A link the model wrote could carry private text to another computer, so it asks.
     asks_for=lambda args, ctx: args.get("url") not in ctx.store.known_links(ctx.conversation_id),
 )

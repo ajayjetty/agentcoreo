@@ -63,6 +63,7 @@ READ_FILE = Tool(
     parameters=schema({"path": {"type": "string", "description": "Relative path. Use . for the workspace itself."}}, ["path"]),
     kind=READS,
     run=_read,
+    source=lambda args, ctx: args["path"] if args["path"] != "." else "the workspace folder",
 )
 
 WRITE_FILE = Tool(

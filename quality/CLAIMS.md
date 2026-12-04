@@ -38,3 +38,4 @@ The first column is how the claim starts in the README. `tests/test_docs.py` fai
 | File tools refuse | test_paths_outside_workspace_refused, test_symlink_escape_refused |
 | Shell commands start | test_shell_runs_in_workspace (the 5 minute stop is not tested) |
 | **Stop** ends a reply | test_stop_skips_the_remaining_calls_but_keeps_history_valid, test_fork_copies_and_leaves_original |
+| Every answer shows what | test_each_step_keeps_what_it_looked_at, test_answer_shows_what_was_looked_at |

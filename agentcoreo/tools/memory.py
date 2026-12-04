@@ -66,4 +66,5 @@ RECALL = Tool(
     parameters=schema({"entity": {"type": "string"}, "attribute": {"type": "string"}}, []),
     kind=READS,
     run=_recall,
+    source=lambda args, ctx: "saved facts",
 )
