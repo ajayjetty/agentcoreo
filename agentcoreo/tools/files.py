@@ -22,15 +22,36 @@ def _read(args, ctx):
         raise ToolError("%s is not a text file (%d bytes)." % (args.get("path"), len(data))) from None
 
 
-def _write(args, ctx):
+def _there_now(args, ctx):
+    """Where a write goes, and the bytes it would replace."""
     rel = args.get("path") or ""
     if not rel:
         raise ToolError("A path is required.")
     path = inside_workspace(ctx.workspace, rel)
     if os.path.isdir(path):
         raise ToolError("%s is a folder." % rel)
+    if not os.path.exists(path):
+        return path, None
+    try:
+        with open(path, "rb") as f:
+            return path, f.read()
+    except OSError:
+        raise ToolError("%s is there and cannot be read." % rel) from None
+
+
+def _card(args, ctx):
+    ctx.replaces = _there_now(args, ctx)[1]
+    return {"replaces": "nothing, this is a new file" if ctx.replaces is None
+            else "the file that is there now (%d bytes)" % len(ctx.replaces)}
+
+
+def _write(args, ctx):
+    rel = args.get("path")
+    path, now = _there_now(args, ctx)
+    if ctx.shown is not None and now != ctx.replaces:
+        raise ToolError("%s changed after the question, so nothing was written. Read it again." % rel)
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    existed = os.path.exists(path)
+    existed = now is not None
     with open(path, "w", encoding="utf-8") as f:
         f.write(args.get("content", ""))
     return "%s %s (%d characters)." % ("Replaced" if existed else "Created", rel, len(args.get("content", "")))
@@ -54,4 +75,5 @@ WRITE_FILE = Tool(
     ),
     kind=CHANGES,
     run=_write,
+    facts=_card,
 )

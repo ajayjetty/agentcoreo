@@ -50,7 +50,7 @@ Paid services bill you for every message.
 | Tool | Asks first? |
 |---|---|
 | Read a file or list a folder in the workspace | No |
-| Write a file in the workspace | Yes |
+| Write a file in the workspace | Yes, says whether it replaces one |
 | Run a shell command in the workspace | Yes, shows the exact command |
 | Search the web (DuckDuckGo) | No |
 | Read a web page | Only for a link you did not type and no search returned |

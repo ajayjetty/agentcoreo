@@ -21,6 +21,7 @@ class ToolContext:
     keys: Any = None
     resources: Dict[str, Any] = field(default_factory=dict)  # closed when the turn ends
     shown: Any = None  # the facts on the card the user said yes to
+    replaces: Any = None  # the file's bytes when the card was made; None for a new file
     delegate: Any = None  # runs a task in a helper chat and returns its answer
 
 

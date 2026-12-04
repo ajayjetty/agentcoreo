@@ -5,7 +5,7 @@ The first column is how the claim starts in the README. `tests/test_docs.py` fai
 | Claim | Proof |
 |---|---|
 | Read a file or list a folder | test_write_then_read_and_list, test_read_tool_runs_without_asking |
-| Write a file in the workspace | test_write_waits_for_yes |
+| Write a file in the workspace | test_write_waits_for_yes, test_card_says_what_is_there |
 | Run a shell command in the workspace | test_shell_runs_in_workspace, test_card_says_what_the_command_may_change |
 | Search the web | test_parse_search (a saved page; the live site is not tested) |
 | Read a web page | test_link_the_model_made_up_asks, test_search_result_does_not_ask |

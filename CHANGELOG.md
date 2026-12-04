@@ -3,6 +3,7 @@
 Each version is a git tag.
 
 **After 7.1.0**
+- The card for writing a file says whether it replaces one. If the file changes before your yes, nothing is written.
 - Looking up a fact under the wrong name shows which facts are on file.
 - `--log` prints one line of JSON per model call, step and problem.
 

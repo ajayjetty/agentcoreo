@@ -182,7 +182,7 @@ function describeArgs(call) {
   const a = call.arguments || {};
   if (call.name === "run_shell") return "$ " + a.command + (a["may change"] ? "\nMay change: " + a["may change"] : "") +
     (a["may use the network"] ? "\nMay use the network: " + a["may use the network"] : "");
-  if (call.name === "write_file") return oneLine(a.path) + "\n\n" + a.content;
+  if (call.name === "write_file") return oneLine(a.path) + (a.replaces ? "\nReplaces: " + a.replaces : "") + "\n\n" + a.content;
   return Object.entries(a).map(([k, v]) => oneLine(k) + ": " + (k === "url" || k === "page" || k === "on" || k === "option" || k === "channel" || k === "name" ? oneLine(v) : v)).join("\n");
 }
 
