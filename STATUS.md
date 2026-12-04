@@ -1,6 +1,6 @@
 # AgentCoreo status
 
-Updated 2026-12-04. Everything is committed and pushed; there is one branch, `main`.
+Updated 2026-12-04 (V6). Everything is committed and pushed; there is one branch, `main`.
 
 ## What it is
 
@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-03: 164 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 176 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -37,9 +37,10 @@ workspace folder must exist and may not hold the app or its data. Last full run,
 | v4.0.0 | Goals with a check command, helper agents, brief on demand, read aloud, phone layout |
 | v4.1.0 | First security review: 25 attacks fixed; Anthropic adapter ready for a real model |
 | v4.2.0 | Second security pass; browser control (open, read, click, type) behind the gate |
+| v6.0.0 | On macOS approved commands (and goal checks) change only files in the workspace, by the built-in sandbox; on by default, switch in Settings; every command card says which |
 | v5.0.0 | Token use and user-priced cost with a warning that never stops; cut-off answers from every service; chat export and backup; list choices in the browser |
 
-After v5.0.0 on main: STATUS.md only.
+Red commits for V6: 966dc96 (6 of 9 failed).
 
 ## Proven, and how
 
@@ -92,7 +93,9 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 
 ## Open
 
-- An approved command has the user's full rights; an approved click does whatever the page's own code does.
+- An approved command can still read every file the user can and use the network; off macOS it also has full write
+  rights. Files can be created directly in the system temporary folder, since macOS tools such as mktemp use it.
+  An approved click does whatever the page's own code does.
 - Keychain items can be read by any program running as the user.
 - A declined message stays in the chat the model reads, so later messages may be declined too; Edit and resend goes on without it.
 - No fallback model when a request is declined.

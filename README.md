@@ -86,7 +86,9 @@ You can also **Stop** a reply, **Fork from here** on any answer, and **Edit and 
 - Keys are kept out of the database and out of commands the assistant runs. On macOS any program running
   as you can still ask the keychain for them.
 - The workspace may not contain AgentCoreo or its data folder, so your whole home folder is refused.
-- A command you approve runs with all your rights. Read it first.
+- On macOS a command you approve can change only files in the workspace (Settings can give it your full rights).
+  It can still read your files and use the network, so read it before you say yes. On other systems it has your
+  full rights, and the card says so.
 
 ## Where things are kept
 

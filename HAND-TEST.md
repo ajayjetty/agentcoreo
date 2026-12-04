@@ -21,4 +21,5 @@ Start: `python3 -m agentcoreo --workspace ~/agentcoreo-workspace` and connect a 
 
 5. **Skills, documents, tasks and forgetting.** Open Skills and save one. Open Documents and add a Word file: its name is listed once.
    Open Tasks, save one, press Run: a new chat starts with it. In Memory press Forget: the fact moves
-   under Earlier.
+   under Earlier. Then ask: `Use a command to write hi into a file in my home folder.` Say Yes: the card
+   reads `May change: only files in the workspace`, and no file appears in your home folder.
