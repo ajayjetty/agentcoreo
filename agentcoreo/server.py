@@ -8,6 +8,7 @@ import os
 import queue
 import re
 import secrets
+import sys
 import threading
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -126,6 +127,7 @@ def make_handler(app: App):
                 return {}
             try:
                 data = json.loads(self.rfile.read(n).decode("utf-8"))
+                json.dumps(data, ensure_ascii=False).encode("utf-8")  # half a character cannot be stored
             except ValueError:
                 raise HttpError(400, "The body is not valid JSON.") from None
             if not isinstance(data, dict):
@@ -218,8 +220,10 @@ def make_handler(app: App):
         def h_fork(self, cid):
             self._conversation(cid)
             body = self._body()
+            if not isinstance(body.get("include_message", True), bool):
+                raise HttpError(400, "Say include_message: true or false.")
             try:
-                new = app.store.fork(cid, body.get("message_id", ""), bool(body.get("include_message", True)))
+                new = app.store.fork(cid, body.get("message_id", ""), body.get("include_message", True))
             except KeyError:
                 raise HttpError(404, "No such message in this conversation.") from None
             self._json(201, new)
@@ -313,14 +317,18 @@ def make_handler(app: App):
 
         def h_put_settings(self):
             body = self._body()
+            for k in SETTING_FIELDS + ("api_key",):
+                if body.get(k) is not None and not isinstance(body[k], str):
+                    raise HttpError(400, "The %s must be text." % k.replace("_", " "))
+            for switch in ("commands_confined", "commands_offline"):
+                if switch in body and not isinstance(body[switch], bool):
+                    raise HttpError(400, "Say true or false.")
             if body.get("provider") is not None and body["provider"] not in PROVIDERS:
                 raise HttpError(400, "Unknown provider.")
             if body.get("base_url") and not (isinstance(body["base_url"], str) and safe_base_url(body["base_url"])):
                 raise HttpError(400, "The base URL must be https, or http on this computer.")
             for switch in ("commands_confined", "commands_offline"):
                 if switch in body:
-                    if not isinstance(body[switch], bool):
-                        raise HttpError(400, "Say true or false.")
                     app.store.set_settings({switch: "1" if body[switch] else "0"})
             app.store.set_settings({k: body[k] for k in SETTING_FIELDS if body.get(k) is not None})
             if body.get("api_key"):
@@ -405,7 +413,7 @@ def make_handler(app: App):
             problem = secret_problem(channel, secret.strip())
             if problem:
                 raise HttpError(400, problem)
-            if channel == "telegram" and not str(body.get("chat_id") or "").strip():
+            if channel == "telegram" and not (isinstance(body.get("chat_id"), (str, int)) and str(body["chat_id"]).strip()):
                 raise HttpError(400, "Telegram also needs a chat id.")
             try:
                 app.keys.save_key(channel, secret.strip())
@@ -441,7 +449,7 @@ def make_handler(app: App):
 
         def h_put_price(self):
             body = self._body()
-            number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and v >= 0
+            number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool) and 0 <= v <= sys.float_info.max
             model = body.get("model")
             if not (isinstance(model, str) and model.strip() and number(body.get("input")) and number(body.get("output"))):
                 raise HttpError(400, "Give the model name and its input and output prices per million tokens.")
@@ -453,7 +461,7 @@ def make_handler(app: App):
 
         def h_put_warning(self):
             usd = self._body().get("usd")
-            if usd is not None and not (isinstance(usd, (int, float)) and not isinstance(usd, bool) and usd > 0):
+            if usd is not None and not (isinstance(usd, (int, float)) and not isinstance(usd, bool) and 0 < usd <= sys.float_info.max):
                 raise HttpError(400, "The warning amount must be more than 0, or empty for none.")
             app.store.set_warning(usd)
             self.h_usage()

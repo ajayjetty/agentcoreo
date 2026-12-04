@@ -12,7 +12,7 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | B1 | **Open** | No type checker is installed; installing one is a download |
 | B3 | Pass | `tests/test_figures.py` test_a_figure_keeps_its_basis: text, number, unit and basis each have a column |
 | B5 | Pass | `tests/test_quality.py` test_silent_handlers_are_reviewed: 9 handlers, each read, each only tidies up. |
-| C2 | Pass | Suite, 200 Python and 4 page tests, with Chrome tests on |
+| C2 | Pass | Suite, 201 Python and 4 page tests, with Chrome tests on |
 | F3 | Pass | `tests/test_loop.py`, "no tool named nope" |
 | F4 | Pass | `tests/test_v3.py` test_no_means_nothing_is_sent, test_one_yes_sends_one_message_once |
 | F5 | Pass | `tests/test_v3.py` test_one_yes_sends_one_message_once |
@@ -30,5 +30,5 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | Id | Result | Evidence |
 |---|---|---|
 | A1 | Pass | `ARCHITECTURE.md`; every file it names exists |
-| B4 | Partial | `tests/test_tool_input.py` covers every field of every tool. `tests/test_v8.py` BadInputTest covers three routes, not all |
+| B4 | Pass | `tests/test_tool_input.py`: every field of every tool. `tests/test_route_input.py`: every field of every route, and a new route fails until it is listed |
 | F2 | Pass | `python3 scripts/tool_table.py` |
