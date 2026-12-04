@@ -49,7 +49,7 @@ class AccessTest(RestCase):
         self.cid = s.create_conversation("Garden plan")["id"]
         s.add_message(self.cid, "user", "What is in the folder?", typed=True)
         s.add_message(self.cid, "assistant", "Looking.", [{"id": "1", "name": "read_file", "arguments": {"path": "."}}])
-        s.add_message(self.cid, "tool", "a.txt", tool_call_id="1")
+        s.add_message(self.cid, "tool", "a.txt", tool_call_id="1", source="notes.txt")
         last = s.add_message(self.cid, "assistant", "One file.")
         s.add_problem(self.cid, last["id"], "declined", "The model declined to answer this.")
         s.remember("user", "city", "Austin")
@@ -107,6 +107,11 @@ class AccessTest(RestCase):
             for screen in self.each_screen():
                 bad += [(scheme, screen, b) for b in json.loads(self.js(CONTRAST))]
         self.assertEqual(bad, [])
+
+    def test_answer_shows_what_was_looked_at(self):
+        answers = json.loads(self.js("JSON.stringify([...document.querySelectorAll('.msg.assistant')].map((e) => e.innerText))"))
+        self.assertNotIn("Looked at", answers[0])
+        self.assertIn("Looked at: notes.txt", answers[1])
 
     def test_read_aloud_never_uses_an_online_voice(self):
         self.js("speechSynthesis.getVoices = () => [{lang: navigator.language, localService: false, default: true, name: 'online'}];"
