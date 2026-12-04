@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS facts (
     source_conversation_id TEXT,
     created_at REAL NOT NULL,
     replaced_by TEXT,
-    closed_at REAL
+    closed_at REAL,
+    basis TEXT
 );
 CREATE INDEX IF NOT EXISTS facts_current ON facts(entity, attribute) WHERE replaced_by IS NULL;
 CREATE TABLE IF NOT EXISTS goals (
@@ -100,7 +101,8 @@ CREATE TABLE IF NOT EXISTS model_usage (
     cache_write_tokens INTEGER NOT NULL,
     cache_read_tokens INTEGER NOT NULL,
     output_tokens INTEGER NOT NULL,
-    created_at REAL NOT NULL
+    created_at REAL NOT NULL,
+    seconds REAL
 );
 CREATE TABLE IF NOT EXISTS model_prices (
     id TEXT PRIMARY KEY,
@@ -171,6 +173,11 @@ class Store:
             columns = {r["name"] for r in self._db.execute("PRAGMA table_info(facts)")}
             if "closed_at" not in columns:  # databases made before V2
                 self._db.execute("ALTER TABLE facts ADD COLUMN closed_at REAL")
+            if "basis" not in columns:  # made before 12-04: not stated
+                self._db.execute("ALTER TABLE facts ADD COLUMN basis TEXT")
+            columns = {r["name"] for r in self._db.execute("PRAGMA table_info(model_usage)")}
+            if "seconds" not in columns:  # made before 12-04: not measured
+                self._db.execute("ALTER TABLE model_usage ADD COLUMN seconds REAL")
             self._db.commit()
 
     def close(self) -> None:
@@ -393,6 +400,7 @@ class Store:
         value_number: Optional[float] = None,
         unit: Optional[str] = None,
         source_conversation_id: Optional[str] = None,
+        basis: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Store a fact. An older fact with the same entity and attribute is marked replaced, never deleted."""
         row = {
@@ -406,6 +414,7 @@ class Store:
             "created_at": time.time(),
             "replaced_by": None,
             "closed_at": None,
+            "basis": basis,
         }
         with self._lock:
             self._db.execute(
@@ -414,7 +423,7 @@ class Store:
             )
             self._db.execute(
                 "INSERT INTO facts VALUES (:id, :entity, :attribute, :value_text, :value_number, :unit,"
-                " :source_conversation_id, :created_at, :replaced_by, :closed_at)",
+                " :source_conversation_id, :created_at, :replaced_by, :closed_at, :basis)",
                 row,
             )
             self._db.commit()
@@ -544,13 +553,14 @@ class Store:
             ).fetchall()
         return [dict(r) for r in rows]
 
-    def log_usage(self, conversation_id: str, provider: str, model: str, usage: Dict[str, Any]) -> None:
+    def log_usage(self, conversation_id: str, provider: str, model: str, usage: Dict[str, Any],
+                  seconds: Optional[float] = None) -> None:
         with self._lock:
             self._db.execute(
-                "INSERT INTO model_usage VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO model_usage VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (_id(), conversation_id, provider, model, usage.get("input_tokens", 0),
                  usage.get("cache_creation_input_tokens", 0), usage.get("cache_read_input_tokens", 0),
-                 usage.get("output_tokens", 0), time.time()),
+                 usage.get("output_tokens", 0), time.time(), seconds),
             )
             self._db.commit()
 
@@ -585,6 +595,20 @@ class Store:
             row = self._db.execute("SELECT usd_per_chat FROM usage_warning WHERE replaced_by IS NULL").fetchone()
         return row["usd_per_chat"] if row else None
 
+    @staticmethod
+    def _usd(p: Optional[Dict[str, Any]], i: int, cw: int, cr: int, o: int) -> Optional[float]:
+        if not p:
+            return None
+        write = p["cache_write_per_million"] if p["cache_write_per_million"] is not None else p["input_per_million"]
+        read = p["cache_read_per_million"] if p["cache_read_per_million"] is not None else p["input_per_million"]
+        return (i * p["input_per_million"] + cw * write + cr * read + o * p["output_per_million"]) / 1e6
+
+    def last_calls(self) -> List[Dict[str, Any]]:
+        """Every measured model call, newest first, with its cost where the user entered a price."""
+        prices = self.prices()
+        return [dict(u, usd=self._usd(prices.get(u["model"]), u["input_tokens"], u["cache_write_tokens"], u["cache_read_tokens"],
+                                      u["output_tokens"])) for u in reversed(self.usage())]
+
     def usage_summary(self, conversation_id: Optional[str] = None) -> Dict[str, Any]:
         """Tokens always. Dollars only when every model used has a price the user entered."""
         sql = ("SELECT conversation_id, model, SUM(input_tokens) i, SUM(cache_write_tokens) cw, SUM(cache_read_tokens) cr,"
@@ -597,12 +621,7 @@ class Store:
         total = {"input_tokens": 0, "output_tokens": 0, "usd": 0.0}
         for r in rows:
             c = chats.setdefault(r["conversation_id"], {"input_tokens": 0, "output_tokens": 0, "usd": 0.0})
-            p = prices.get(r["model"])
-            usd = None
-            if p:
-                cw = p["cache_write_per_million"] if p["cache_write_per_million"] is not None else p["input_per_million"]
-                cr = p["cache_read_per_million"] if p["cache_read_per_million"] is not None else p["input_per_million"]
-                usd = (r["i"] * p["input_per_million"] + r["cw"] * cw + r["cr"] * cr + r["o"] * p["output_per_million"]) / 1e6
+            usd = self._usd(prices.get(r["model"]), r["i"], r["cw"], r["cr"], r["o"])
             for bucket in (c, total):
                 bucket["input_tokens"] += r["i"] + r["cw"] + r["cr"]
                 bucket["output_tokens"] += r["o"]

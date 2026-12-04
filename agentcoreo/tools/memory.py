@@ -14,7 +14,7 @@ def _remember(args, ctx):
     text, number = args.get("value_text"), args.get("value_number")
     if text is None and number is None:
         raise ToolError("Give value_text, value_number, or both.")
-    ctx.store.remember(entity, attribute, text, number, args.get("unit"), ctx.conversation_id)
+    ctx.store.remember(entity, attribute, text, number, args.get("unit"), ctx.conversation_id, args.get("basis"))
     return "Saved: %s / %s." % (entity, attribute)
 
 
@@ -22,7 +22,7 @@ def _recall(args, ctx):
     facts = ctx.store.recall(args.get("entity"), args.get("attribute"))
     if not facts:
         return "No facts on file for that."
-    keep = ("id", "entity", "attribute", "value_text", "value_number", "unit")
+    keep = ("id", "entity", "attribute", "value_text", "value_number", "unit", "basis")
     return json.dumps([{k: f[k] for k in keep if f[k] is not None} for f in facts], indent=1)
 
 
@@ -49,7 +49,8 @@ REMEMBER = Tool(
     parameters=schema(
         {"entity": {"type": "string"}, "attribute": {"type": "string"},
          "value_text": {"type": "string"}, "value_number": {"type": "number"},
-         "unit": {"type": "string", "description": "Unit for value_number, for example 'USD' or 'km'."}},
+         "unit": {"type": "string", "description": "Unit for value_number, for example 'USD' or 'km'."},
+         "basis": {"type": "string", "description": "What the figure is per, for example 'per month'. Only if stated."}},
         ["entity", "attribute"],
     ),
     kind=READS,  # writes only to the assistant's own memory, which the user can view

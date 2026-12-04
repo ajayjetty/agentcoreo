@@ -77,7 +77,7 @@ export function setupPanels({ api, getJson, showError, runInNewChat, openChat })
     $("document-problems").textContent = problems.join(" ");
   }));
 
-  const value = (f) => [f.value_text, f.value_number === null ? null : String(f.value_number), f.unit].filter(Boolean).join(" ");
+  const value = (f) => [f.value_text, f.value_number === null ? null : String(f.value_number), f.unit, f.basis].filter(Boolean).join(" ");
   const memory = panel("memory", async (box, act) => {
     const all = await getJson("/api/facts/history");
     const now = all.filter((f) => !f.replaced_by && !f.closed_at);

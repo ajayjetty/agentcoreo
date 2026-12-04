@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import datetime
 import threading
+import time
 from typing import Any, Callable, Dict, List, Optional
 
 from .approval import ApprovalGate
@@ -159,6 +160,7 @@ class Agent:
             blocks: List[Dict[str, Any]] = []
             text_parts: List[str] = []
             calls: List[Dict[str, Any]] = []
+            started = time.monotonic()
             try:
                 for ev in provider.stream(prompt, history, specs):
                     if cancelled.is_set():
@@ -169,7 +171,7 @@ class Agent:
                     elif ev["type"] == "reasoning":
                         blocks.append(ev["block"])
                     elif ev["type"] == "usage":
-                        self.store.log_usage(conversation_id, provider.name, getattr(provider, "model", ""), ev)
+                        self.store.log_usage(conversation_id, provider.name, getattr(provider, "model", ""), ev, time.monotonic() - started)
                         emit("usage", self.chat_usage(conversation_id))
                     elif ev["type"] == "tool_call":
                         calls.append({"id": ev["id"], "name": ev["name"], "arguments": ev["arguments"]})
