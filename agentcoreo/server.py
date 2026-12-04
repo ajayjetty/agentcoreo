@@ -297,7 +297,8 @@ def make_handler(app: App):
             s = app.store.get_settings()
             self._json(200, {
                 "settings": dict({k: s.get(k, "fake" if k == "provider" else "") for k in SETTING_FIELDS},
-                                 commands_confined=s.get("commands_confined", "1") != "0"),
+                                 commands_confined=s.get("commands_confined", "1") != "0",
+                                 commands_offline=s.get("commands_offline", "0") == "1"),
                 "sandbox": sandbox_available(),
                 "providers": list(PROVIDERS),
                 "keys_saved": {p: app.keys.has_key(p) for p in ("anthropic", "openai_compat")},
@@ -310,10 +311,11 @@ def make_handler(app: App):
                 raise HttpError(400, "Unknown provider.")
             if body.get("base_url") and not (isinstance(body["base_url"], str) and safe_base_url(body["base_url"])):
                 raise HttpError(400, "The base URL must be https, or http on this computer.")
-            if "commands_confined" in body:
-                if not isinstance(body["commands_confined"], bool):
-                    raise HttpError(400, "Say true or false.")
-                app.store.set_settings({"commands_confined": "1" if body["commands_confined"] else "0"})
+            for switch in ("commands_confined", "commands_offline"):
+                if switch in body:
+                    if not isinstance(body[switch], bool):
+                        raise HttpError(400, "Say true or false.")
+                    app.store.set_settings({switch: "1" if body[switch] else "0"})
             app.store.set_settings({k: body[k] for k in SETTING_FIELDS if body.get(k) is not None})
             if body.get("api_key"):
                 provider = body.get("provider") or app.store.get_settings().get("provider", "")

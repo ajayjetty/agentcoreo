@@ -25,6 +25,15 @@ def confined(store):
     return store is not None and store.get_settings().get("commands_confined", "1") != "0"
 
 
+def offline(store):
+    """Off unless the user switched it on in Settings."""
+    return store is not None and store.get_settings().get("commands_offline", "0") == "1"
+
+
+def network_line(store):
+    return "no" if offline(store) and sandbox_available() else "yes"
+
+
 def may_change(store):
     """The line the approval card shows, from the app's own setting, never from the model."""
     return CONFINED_TEXT if confined(store) and sandbox_available() else FULL_TEXT
@@ -47,14 +56,19 @@ def _regex(text):
     return "".join(c if c.isalnum() or c in "/_-" else "\\" + c for c in text)
 
 
-def profile(workspace, scratch):
+def profile(workspace, scratch, keep_in=True, no_network=False):
     """Everything is allowed except changing files outside the workspace, the command's own temporary folder, and new
     files directly in the system temporary folder (never inside its subfolders, which belong to other programs)."""
+    rules = "(version 1)(allow default)"
+    if no_network:
+        rules += "(deny network-outbound (remote ip))"
+    if not keep_in:
+        return rules
     places = " ".join("(subpath %s)" % _quoted(os.path.realpath(p)) for p in (workspace, scratch))
     temp = system_temp()
     if temp:
         places += ' (regex #"^%s/[^/]+$")' % _regex(temp)
-    return ("(version 1)(allow default)(deny file-write*)"
+    return (rules + "(deny file-write*)"
             "(allow file-write* %s (literal \"/dev/null\") (literal \"/dev/tty\") (regex #\"^/dev/fd/\"))" % places)
 
 
@@ -62,10 +76,11 @@ def run_command(command, workspace, store=None):
     """Returns the exit code and the full report."""
     env, scratch = without_keys(), None
     argv = command
-    if confined(store) and sandbox_available():
+    keep_in, no_network = confined(store), offline(store)
+    if (keep_in or no_network) and sandbox_available():
         scratch = tempfile.mkdtemp(prefix="agentcoreo-cmd-")
         env.update(TMPDIR=scratch, TMP=scratch, TEMP=scratch)
-        argv = ["sandbox-exec", "-p", profile(workspace, scratch), "/bin/sh", "-c", command]
+        argv = ["sandbox-exec", "-p", profile(workspace, scratch, keep_in, no_network), "/bin/sh", "-c", command]
     try:
         done = subprocess.run(argv, shell=scratch is None, cwd=workspace, env=env, capture_output=True, text=True,
                               timeout=TIMEOUT_SECONDS)
@@ -95,5 +110,5 @@ RUN_SHELL = Tool(
     parameters=schema({"command": {"type": "string"}}, ["command"]),
     kind=CHANGES,
     run=_run,
-    facts=lambda args, ctx: {"may change": may_change(ctx.store)},
+    facts=lambda args, ctx: {"may change": may_change(ctx.store), "may use the network": network_line(ctx.store)},
 )
