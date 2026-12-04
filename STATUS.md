@@ -129,6 +129,12 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 
 ## Rules
 
+- All lanes together use at most half the laptop's CPU, memory (8 GB) and power (owner, permanent). Every build, test or
+  script runs through the shared slot, one heavy job on the whole Mac at a time, and no parallel sub-agents:
+
+  ```bash
+  cd ~/Desktop/Claude\ Projects/AgentCoreo && "$HOME/Desktop/Claude Projects/OpenJetty-work/heavy-slots/run-heavy.sh" agentcoreo-tests nice -n 10 ./run-tests.sh
+  ```
 - No GitHub Actions, ever (owner, 11-30): no workflow files, no triggers, never cite CI. Checks run on the laptop with
   `./run-tests.sh`, one heavy job at a time, 3 cores, nice 19, 4 GB.
 - Repo stays private; only the owner decides on open source. Commit and push after every step.
