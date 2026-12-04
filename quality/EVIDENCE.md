@@ -24,3 +24,11 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | K1 | Pass | `python3 scripts/upgrade_check.py v1.0.0 v2.0.0 v4.0.0 v7.0.0`: 8 rows each, all kept, readable |
 | K3 | Pass | `tests/test_quality.py` test_nothing_deletes_the_users_rows |
 | M4 | Pass | No screen change in this step; the phone layout is the same page |
+
+## Level 2, started
+
+| Id | Result | Evidence |
+|---|---|---|
+| A1 | Pass | `ARCHITECTURE.md`; every file it names exists |
+| B4 | Partial | `tests/test_tool_input.py` covers every field of every tool. `tests/test_v8.py` BadInputTest covers three routes, not all |
+| F2 | Pass | `python3 scripts/tool_table.py` |

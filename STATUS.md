@@ -114,7 +114,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 ## Next
 
 1. Trace any further real-model results and fix real faults test-first, without changing golden results.
-2. Then the level 2 checks that need no download, and the items below as the owner says yes.
+2. Level 2 checks that need no download (A1 and F2 pass, B4 half done: bad input to every route is next), and the items below as the owner says yes.
 
 ## Needs the owner
 
