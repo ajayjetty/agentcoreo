@@ -26,3 +26,15 @@ The first column is how the claim starts in the README. `tests/test_docs.py` fai
 | Keys are kept out of the database | test_settings_keep_key_out_of_database, test_commands_cannot_read_keys_from_the_environment |
 | The workspace may not contain | test_workspace_holding_the_apps_own_data_refused |
 | On macOS a command you approve | test_writes_outside_refused, test_offline_commands_reach_nothing |
+| **Goals** keep going | test_goal_works_until_the_check_passes, test_model_saying_done_does_not_finish_a_goal |
+| **Brief** shows | test_goal_over_http_and_brief |
+| **Read aloud** uses only | test_read_aloud_never_uses_an_online_voice (the sound itself is not tested) |
+| **Costs** shows the tokens | test_tokens_always_dollars_only_from_entered_prices, test_warning_warns_and_never_stops |
+| **Save chat** saves | test_chat_as_text_and_full_backup |
+| **Channels** connects | test_skills_and_channels |
+| **Tasks** keeps requests | test_document_upload_forget_and_tasks |
+| Fetching a page refuses | test_private_addresses_refused, test_redirect_to_private_refused |
+| Word files need macOS | test_word_file |
+| File tools refuse | test_paths_outside_workspace_refused, test_symlink_escape_refused |
+| Shell commands start | test_shell_runs_in_workspace (the 5 minute stop is not tested) |
+| **Stop** ends a reply | test_stop_skips_the_remaining_calls_but_keeps_history_valid, test_fork_copies_and_leaves_original |

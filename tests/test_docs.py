@@ -23,7 +23,7 @@ class DocsTest(unittest.TestCase):
         readme = read("README.md")
         tools = readme.split("## What it can do")[1].split("\n## ")[0]
         safety = readme.split("## Safety")[1].split("\n## ")[0]
-        claims = [r.split("|")[1].strip() for r in re.findall(r"^\| .*", tools, re.M)][1:] + re.findall(r"^- (.*)", safety, re.M)
+        claims = [r.split("|")[1].strip() for r in re.findall(r"^\| .*", tools, re.M)][1:] + re.findall(r"^- (.*)", tools + safety, re.M)
         rows = [(r.split("|")[1].strip(), r.split("|")[2]) for r in re.findall(r"^\| .*", read("quality", "CLAIMS.md"), re.M)][1:]
         for claim in claims:
             self.assertEqual(len([c for c, _ in rows if claim.startswith(c)]), 1, claim)

@@ -108,6 +108,13 @@ class AccessTest(RestCase):
                 bad += [(scheme, screen, b) for b in json.loads(self.js(CONTRAST))]
         self.assertEqual(bad, [])
 
+    def test_read_aloud_never_uses_an_online_voice(self):
+        self.js("speechSynthesis.getVoices = () => [{lang: navigator.language, localService: false, default: true, name: 'online'}];"
+                "window.spoke = 0; speechSynthesis.speak = () => { window.spoke++; };"
+                "[...document.querySelectorAll('button')].find((b) => b.textContent === 'Read aloud').click()")
+        self.assertIn("no voice", self.js("document.getElementById('error').textContent"))
+        self.assertEqual(self.js("window.spoke"), 0)
+
     def test_nothing_runs_off_a_phone_screen(self):
         self.chrome.cmd("Emulation.setDeviceMetricsOverride", width=375, height=812, deviceScaleFactor=2, mobile=True)
         wide = {screen: self.js("Math.max(document.documentElement.scrollWidth, ...[...document.querySelectorAll('dialog[open]')]"

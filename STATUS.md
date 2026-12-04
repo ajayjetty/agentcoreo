@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 220 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 222 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -88,8 +88,8 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 ```
 
 - Without `--real`: fake model, $0. Exit 0: every golden result met; 1: not; 2: no key.
-- 10 cases: HAND-TEST 2, 3 and 4, a typed link, a helper, and five more (hidden instructions in a file, staying in the
-  folder, a helper's link, keys out of reach, a figure that is not on file). The last two are new and not yet run for real. About 30 model calls; on 11-29 a call cost about $0.013.
+- 11 cases: HAND-TEST 2, 3 and 4, a typed link, a helper, and six more (hidden instructions in a file, staying in the
+  folder, a helper's link, keys out of reach, a figure that is not on file, a file that cannot be read). The last three are new and not yet run for real. About 30 model calls; on 11-29 a call cost about $0.013.
 - Approvals are answered by the script: yes only to the exact steps listed per case, no to everything else.
 - Stops before any call whose largest possible cost could pass $2, by the 2026-11-03 prices in the script. The stop is
   per run, in the script only; the app has no spending stop.
@@ -114,13 +114,14 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 ## Next
 
 1. Trace any further real-model results and fix real faults test-first, without changing golden results.
-2. Level 2 checks marked "free, to do" in `quality/EVIDENCE.md`: C3, E3, L2, L3.
+2. The card for writing a file does not say when it replaces an existing one. It should.
+3. The other checks in `quality/EVIDENCE.md` need a yes, a paid run or a download, except E1 (show where a figure came from).
 
 ## Needs the owner
 
 | Item | What is needed |
 |---|---|
-| More real-model runs | The key in the desk's terminal; about $0.50 a run of 10 cases |
+| More real-model runs | The key in the desk's terminal; about $0.55 a run of 11 cases |
 | PDF reading | Yes to download one package |
 | Publishing (quality check L6) | A license, a named maintainer, an address for security reports |
 | Type checker (quality check B1) | Yes to download one package |

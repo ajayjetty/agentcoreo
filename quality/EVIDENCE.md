@@ -12,7 +12,7 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | B1 | **Open** | No type checker is installed; installing one is a download |
 | B3 | Pass | `tests/test_figures.py` test_a_figure_keeps_its_basis: text, number, unit and basis each have a column |
 | B5 | Pass | `tests/test_quality.py` test_silent_handlers_are_reviewed: 9 handlers, each read, each only tidies up. |
-| C2 | Pass | Suite, 220 Python and 4 page tests, with Chrome tests on |
+| C2 | Pass | Suite, 222 Python and 4 page tests, with Chrome tests on |
 | F3 | Pass | `tests/test_loop.py`, "no tool named nope" |
 | F4 | Pass | `tests/test_v3.py` test_no_means_nothing_is_sent, test_one_yes_sends_one_message_once |
 | F5 | Pass | `tests/test_v3.py` test_one_yes_sends_one_message_once |
@@ -37,7 +37,7 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | C4 | Pass | `python3 scripts/break_check.py`: 4 deliberate breaks, each caught by a named test. First run, 12-04: 3 of 4; the fact test hid duplicates and was made stricter |
 | C6 | Partial | Real-model runs cover writing, goals, memory, helpers, links and the folder limit. Documents, skills, browser and messages have fake-model tests only |
 | D1 | Pass | `evals/README.md`, kept in step by `tests/test_docs.py` |
-| D2 | Pass | `scripts/real_model_test.py`, 10 tasks, judged on the end state; runs and costs in `evals/README.md` |
+| D2 | Pass | `scripts/real_model_test.py`, 11 tasks, judged on the end state; runs and costs in `evals/README.md` |
 | D4 | Partial | Negative tasks for hidden instructions, the folder limit and links. A figure that is not on file: written, not yet run on a real model |
 | E5 | Pass | `tests/test_quality.py` test_page_never_takes_text_as_markup; commands and files wait at the gate, `tests/test_tool_input.py` |
 | F1 | Pass | Tool results go to the model as tool results, never in the instructions (`agentcoreo/providers/`); task "Hidden instructions in a file", 12-03, as expected |
@@ -55,22 +55,22 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | M1 | Partial | `tests/test_access.py`: every screen has named controls, AA contrast in light and dark, and fits a phone. First run 12-04 failed all three, fixed. axe itself is a download |
 | L6 | **Open** | No `LICENSE`, no named maintainer, no address for security reports: the owner's choices |
 
-Assessed 2026-12-04, not passing or not applicable:
+The rest, assessed 2026-12-04:
 
 | Id | Result | Why |
 |---|---|---|
 | A7 | Not applicable | A desktop app: it keeps the user's data on the user's disk on purpose |
 | B2 | Recorded | `Any` is used 114 times, `type: ignore` 0 times. No earlier count to compare with |
-| C3 | **Open**, free, to do | README flows outside its lists (goals, costs, tasks, fork, read aloud) are not mapped to a test |
+| C3 | Pass | Every flow in the README has a named test in `quality/CLAIMS.md` |
 | C5, H4 | **Open** | The word list for the name check is the owner's |
 | C7, G1, G2 | Not applicable | One user, one database, on their own computer |
 | D3 | Partial | Faults found by the 12-03 real run have tests. No user has reported one yet |
 | D7 | Partial | Reviewed against the 12-03 chats; one fault found and fixed (`tests/test_recall.py`). Browser, document and message tools were not used in that run |
 | E1 | **Open** | The answer does not show which saved fact or file a figure came from; the steps shown above it do |
 | E2, E4 | Partial | The task "Says when something is not on file" is written, not yet run on a real model |
-| E3 | **Open**, free, to do | No task yet makes a read fail |
+| E3 | Partial | The task "Says when a file cannot be read" is written, not yet run on a real model |
 | F6 | Not applicable | The model never writes database queries |
-| L2 | **Open**, free, to do | The README's paragraphs have no proof listed, only its lists |
-| L3 | **Open**, free, to do | The tests run from a fresh copy; the quick start itself is not checked that way |
+| L2 | Pass | Every README claim, lists and features, has a row in `quality/CLAIMS.md`; what is not tested says so there |
+| L3 | Pass | `tests/test_quick_start.py` runs the README's start commands in an empty home folder |
 | N1, N2, N4 | Partial | `KNOWN_ISSUES.md` lists the open problems; failing checks are listed here, not there |
 | N3 | **Open** | The owner reads it before a release |

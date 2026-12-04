@@ -65,18 +65,18 @@ Paid services bill you for every message.
 | Open a page, click or type on it in a private Chrome | Yes, shows the real item and where it goes; never a password |
 | Hand a piece of work to a helper | No; each change the helper makes asks |
 
-**Goals** keep going until a check command you choose succeeds; every check asks you. **Brief** shows what is
-open now. **Read aloud** uses only voices on your computer. **Costs** shows the tokens each chat used; enter the prices you pay to see dollars, and a warning amount
-that warns and never stops. **Save chat** saves the open chat as a text file; **Costs** also saves everything
-as one backup file. **Channels** connects a Slack webhook or a Telegram bot for sending only. **Tasks** keeps requests you use often; one runs only when you press Run. Fetching a page refuses
-addresses on this computer or your private network. Word files need macOS.
-
-File tools refuse any path outside the workspace, including through symlinks. Shell commands start in
-the workspace, and each one waits for your yes; Safety below says what it can reach. A command is
-stopped after 5 minutes.
-
-You can also **Stop** a reply, **Fork from here** on any answer, and **Edit and resend** a message
-(both make a copy; the original chat is kept).
+- **Goals** keep going until a check command you choose succeeds; every check asks you.
+- **Brief** shows what is open now.
+- **Read aloud** uses only voices on your computer.
+- **Costs** shows the tokens each chat used. Enter the prices you pay to see dollars, and a warning amount that warns and never stops.
+- **Save chat** saves the open chat as a text file. **Costs** also saves everything as one backup file.
+- **Channels** connects a Slack webhook or a Telegram bot, for sending only.
+- **Tasks** keeps requests you use often; one runs only when you press Run.
+- Fetching a page refuses addresses on this computer or your private network.
+- Word files need macOS.
+- File tools refuse any path outside the workspace, including through symlinks.
+- Shell commands start in the workspace, and each one waits for your yes; Safety below says what it can reach. One is stopped after 5 minutes.
+- **Stop** ends a reply. **Fork from here** and **Edit and resend** make a copy; the original chat is kept.
 
 ## Safety
 
