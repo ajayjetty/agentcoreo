@@ -46,12 +46,17 @@ def open_window(url: str, data: str) -> str:
     return path
 
 
+def print_log(line: dict) -> None:
+    print(json.dumps(line), flush=True)
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="agentcoreo", description="A local AI assistant that asks before it changes anything.")
     p.add_argument("--workspace", required=True, help="The folder AgentCoreo may read, write and run commands in.")
     p.add_argument("--data", default=os.path.expanduser("~/.agentcoreo"), help="Where conversations and memory are kept.")
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--no-browser", action="store_true", help="Do not open the browser window.")
+    p.add_argument("--log", action="store_true", help="Print one line of JSON per model call, step and problem. Never what was said.")
     args = p.parse_args(argv)
     workspace = os.path.expanduser(args.workspace)
     if not os.path.isdir(workspace):
@@ -63,6 +68,7 @@ def main(argv=None) -> int:
               "a new empty one." % data, file=sys.stderr)
         return 2
     store = open_store(data)
+    store.log = print_log if args.log else None
     app = App(store, workspace)
     server = make_server(app, args.port)
     url = "http://127.0.0.1:%d/#key=%s" % (server.server_address[1], app.access_key)

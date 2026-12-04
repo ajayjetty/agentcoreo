@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 217 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 219 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -114,7 +114,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 ## Next
 
 1. Trace any further real-model results and fix real faults test-first, without changing golden results.
-2. What is left at level 2 without a download: structured logs (J5). The rest of `quality/EVIDENCE.md` needs a yes, a paid run or a download.
+2. Every check that could be done free is recorded in `quality/EVIDENCE.md`. The open ones need a yes, a paid run or a download.
 
 ## Needs the owner
 

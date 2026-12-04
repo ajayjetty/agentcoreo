@@ -12,7 +12,7 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | B1 | **Open** | No type checker is installed; installing one is a download |
 | B3 | Pass | `tests/test_figures.py` test_a_figure_keeps_its_basis: text, number, unit and basis each have a column |
 | B5 | Pass | `tests/test_quality.py` test_silent_handlers_are_reviewed: 9 handlers, each read, each only tidies up. |
-| C2 | Pass | Suite, 217 Python and 4 page tests, with Chrome tests on |
+| C2 | Pass | Suite, 219 Python and 4 page tests, with Chrome tests on |
 | F3 | Pass | `tests/test_loop.py`, "no tool named nope" |
 | F4 | Pass | `tests/test_v3.py` test_no_means_nothing_is_sent, test_one_yes_sends_one_message_once |
 | F5 | Pass | `tests/test_v3.py` test_one_yes_sends_one_message_once |
@@ -46,7 +46,7 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | H1 | Partial | The whole git history was searched for known key shapes on 12-04: none. gitleaks itself is a download |
 | I1, I2 | Pass | Nothing to check: no packages are installed or shipped |
 | J3 | Pass | `PERFORMANCE.md` |
-| J5 | Partial | `/health` answers and a hung model call ends with a clear message (`tests/test_service_faults.py`). There are no structured logs on standard output; tool runs and model calls are in the database |
+| J5 | Pass | `/health`, `--log` (`tests/test_log.py`), and a hung model call ends with a clear message (`tests/test_service_faults.py`) |
 | K2 | Pass | `UPGRADING.md`, `scripts/upgrade_check.py` |
 | K5 | Pass | `CHANGELOG.md` names the version to go back to |
 | L1 | Pass | `quality/CLAIMS.md`, `tests/test_docs.py` |

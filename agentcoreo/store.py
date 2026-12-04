@@ -6,7 +6,7 @@ import sqlite3
 import threading
 import time
 import uuid
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS conversations (
@@ -159,6 +159,12 @@ def _id() -> str:
 
 class Store:
     """Thread-safe wrapper around one SQLite file."""
+
+    log: Optional[Callable[[Dict[str, Any]], None]] = None  # told what happened, never what was said
+
+    def _tell(self, event: str, conversation_id: str, **facts: Any) -> None:
+        if self.log:
+            self.log(dict({"time": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "event": event, "chat": conversation_id}, **facts))
 
     def __init__(self, path: str) -> None:
         self._db = sqlite3.connect(path, check_same_thread=False)
@@ -337,6 +343,7 @@ class Store:
                              " VALUES (:id, :conversation_id, :after_message_id, :kind, :message,"
                              " :category, :explanation, :partial, :created_at)", row)
             self._db.commit()
+        self._tell("problem", conversation_id, kind=kind)
         return row
 
     def problems(self, conversation_id: str) -> List[Dict[str, Any]]:
@@ -554,6 +561,7 @@ class Store:
                 (_id(), conversation_id, tool, json.dumps(arguments), kind, decision, int(ok), result, time.time()),
             )
             self._db.commit()
+        self._tell("step", conversation_id, tool=tool, decision=decision, ok=ok)
 
     def tool_runs(self, conversation_id: str) -> List[Dict[str, Any]]:
         with self._lock:
@@ -573,6 +581,8 @@ class Store:
                  usage.get("output_tokens", 0), time.time(), seconds),
             )
             self._db.commit()
+        self._tell("model_call", conversation_id, service=provider, model=model, seconds=seconds,
+                   input_tokens=usage.get("input_tokens", 0), output_tokens=usage.get("output_tokens", 0))
 
     def usage(self) -> List[Dict[str, Any]]:
         with self._lock:

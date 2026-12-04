@@ -2,6 +2,9 @@
 
 Each version is a git tag.
 
+**After 7.1.0**
+- `--log` prints one line of JSON per model call, step and problem.
+
 **7.1.0** (to go back: 7.0.0, with the copy of your data made before upgrading)
 - A chat keeps working after the app closed during a step, after "Fork from here" on an answer with steps, and after an empty answer.
 - Wrong values, from the window or from a model, are refused clearly and nothing is saved.

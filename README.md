@@ -27,7 +27,8 @@ It starts in **test mode**: no model, it repeats what you type. That proves the 
 connect a model.
 
 Options: `--port 9000` to use another port, `--data ~/somewhere` to keep conversations elsewhere
-(default `~/.agentcoreo`), `--no-browser` to not open a window.
+(default `~/.agentcoreo`), `--no-browser` to not open a window, `--log` to print one line of JSON per
+model call, step and problem (never what was said).
 
 ## Connect a model
 
