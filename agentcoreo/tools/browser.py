@@ -24,7 +24,8 @@ def check_link(url):
 
 def report(page):
     items = "\n".join("[%d] %s" % (i, label) for i, label in enumerate(page["items"]))
-    return "%s\n%s\n\n%s\n\nItems:\n%s" % (page["title"], page["url"], page["text"], items or "(none)")
+    note = "\nThis page had not finished loading when it was read." if page["loading"] else ""
+    return "%s\n%s%s\n\n%s\n\nItems:\n%s" % (page["title"], page["url"], note, page["text"], items or "(none)")
 
 
 def browser(ctx):

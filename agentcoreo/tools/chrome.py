@@ -29,7 +29,7 @@ LIST_JS = """(() => {
     return kind + ': ' + (e.tagName === 'SELECT' ? (e.name || e.getAttribute('aria-label') || '') : text) + chosen + to;
   };
   return JSON.stringify({url: location.href, title: document.title, text: document.body ? document.body.innerText : '',
-                         items: self.items.map(self.label)});
+                         loading: document.readyState !== 'complete', items: self.items.map(self.label)});
 })()"""
 
 
