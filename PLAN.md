@@ -164,6 +164,10 @@ Every version keeps: one approval gate, 127.0.0.1 only, standard library only, n
   before. On by default; Settings can give commands the user's full rights again. Every command card says which. On other
   systems the card says commands have full rights.
 
+- **V7, commands without the network (12-04):** a Settings switch takes the network away from approved commands and goal
+  checks on macOS, so a command cannot send what it reads anywhere. Off by default, so nothing changes until the user
+  turns it on; every command card says whether the command may use the network.
+
 Not built, and why:
 
 | Item | Reason |
