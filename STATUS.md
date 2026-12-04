@@ -1,6 +1,6 @@
 # AgentCoreo status
 
-Updated 2026-12-04 (V7). Everything is committed and pushed; there is one branch, `main`.
+Updated 2026-12-04 (V7, then the private-build quality checks). Everything is committed and pushed; there is one branch, `main`.
 
 ## What it is
 
@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 181 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 194 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -41,7 +41,11 @@ workspace folder must exist and may not hold the app or its data. Last full run,
 | v6.0.0 | On macOS approved commands (and goal checks) change only files in the workspace, by the built-in sandbox; on by default, switch in Settings; every command card says which |
 | v5.0.0 | Token use and user-priced cost with a warning that never stops; cut-off answers from every service; chat export and backup; list choices in the browser |
 
-Red commits: V6 966dc96 (6 of 9 failed), V7 b495f3a (4 of 5 failed).
+Red commits: V6 966dc96 (6 of 9 failed), V7 b495f3a (4 of 5 failed), after V7 7afacaa (7 of 7 failed).
+
+After V7, not tagged: a chat goes on after the app closed during a step, after "Fork from here" on an answer with steps, and
+after an empty answer; settings and chat titles keep their old values (`change_log`); a fault inside the app is told.
+Quality level 1: 16 of 19 checks pass, see `quality/EVIDENCE.md`; open problems are in `KNOWN_ISSUES.md`.
 
 ## Proven, and how
 
@@ -109,7 +113,9 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 ## Next
 
 1. Trace any further real-model results and fix real faults test-first, without changing golden results.
-2. Then the items below, as the owner says yes. From the open list, nothing else can be done without a yes or a rule change.
+2. Close the two free level 1 checks: how long each model call took (J2), a basis column for facts (B3). Both additive.
+3. Say so when a page was read before it finished loading.
+4. Then the level 2 checks that need no download, and the items below as the owner says yes.
 
 ## Needs the owner
 
@@ -117,6 +123,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 |---|---|
 | More real-model runs | The key in the desk's terminal; about $0.40 a run of 8 cases at the 11-29 rate |
 | PDF reading | Yes to download one package |
+| Type checker (quality check B1) | Yes to download one package |
 | Confirm `pip install` | Yes to download the `wheel` package |
 | Meaning-based search | Yes to download an embedding model |
 | Desktop window | Yes to download one package |

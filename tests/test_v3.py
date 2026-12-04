@@ -98,6 +98,22 @@ class V3ToolsTest(unittest.TestCase):
             {"text": "ok"}]), conv, "go", emit)
         self.assertEqual(got, [])
 
+    def test_one_yes_sends_one_message_once(self):
+        """The same message asked for twice needs its own yes each time."""
+        url, got = receiver(self)
+        self.keys.save_key("slack", url + "/hook")
+        gate, answers = ApprovalGate(), [True, False]
+        conv = self.store.create_conversation()["id"]
+
+        def emit(kind, data):
+            if kind == "approval":
+                threading.Timer(0.02, gate.answer, (data["id"], answers.pop(0))).start()
+
+        call = {"name": "send_message", "arguments": {"channel": "slack", "text": "x"}}
+        Agent(self.store, gate, self.t, "/tmp", self.keys).run_turn(FakeProvider([
+            {"tool_calls": [dict(call, id="1"), dict(call, id="2")]}, {"text": "ok"}]), conv, "go", emit)
+        self.assertEqual((got, answers), ([("/hook", {"text": "x"})], []))
+
     def test_render_refuses_private_and_odd_links(self):
         for url in ("http://127.0.0.1/", "file:///etc/hosts", "http://", "http://a:bad/"):
             with self.assertRaises(ToolError):
