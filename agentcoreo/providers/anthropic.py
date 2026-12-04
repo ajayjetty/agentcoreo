@@ -21,11 +21,12 @@ def to_anthropic(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
             out.append({"role": "user", "content": [{"type": "text", "text": m["content"]}]})
         elif m["role"] == "assistant":
             blocks: List[Dict[str, Any]] = list(m.get("reasoning") or [])
-            if m.get("content"):
+            if m.get("content") and not m["content"].isspace():  # the service refuses an empty text block
                 blocks.append({"type": "text", "text": m["content"]})
             for c in m.get("tool_calls") or []:
                 blocks.append({"type": "tool_use", "id": c["id"], "name": c["name"], "input": c["arguments"]})
-            out.append({"role": "assistant", "content": blocks or [{"type": "text", "text": ""}]})
+            if blocks:
+                out.append({"role": "assistant", "content": blocks})
         elif m["role"] == "tool":
             block = {"type": "tool_result", "tool_use_id": m["tool_call_id"], "content": m["content"]}
             # Consecutive tool results belong in one user turn.

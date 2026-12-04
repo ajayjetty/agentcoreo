@@ -22,15 +22,34 @@ Use recall before saying you do not know something the user may have told you be
 State only what the user said, what a tool returned, or what is saved. If something is not on file, say so."""
 
 
-def history_for_model(messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-    out = []
+NO_RESULT = "No result is on file for this step. It may or may not have run."
+
+
+def history_for_model(messages: List[Dict[str, Any]], reasoning: Optional[Dict[str, List[Dict[str, Any]]]] = None) -> List[Dict[str, Any]]:
+    """Every step the model asked for gets a result, also when the app closed before one was saved: services refuse a
+    chat where one is missing."""
+    out: List[Dict[str, Any]] = []
+    waiting: List[str] = []
+
+    def close_steps() -> None:
+        out.extend({"role": "tool", "content": NO_RESULT, "tool_call_id": i} for i in waiting)
+        waiting.clear()
+
     for m in messages:
+        if m["role"] != "tool":
+            close_steps()
+            waiting.extend(c["id"] for c in m["tool_calls"])
+        elif m["tool_call_id"] in waiting:
+            waiting.remove(m["tool_call_id"])
         item: Dict[str, Any] = {"role": m["role"], "content": m["content"]}
+        if reasoning and m["id"] in reasoning:
+            item["reasoning"] = reasoning[m["id"]]
         if m["role"] == "assistant" and m["tool_calls"]:
             item["tool_calls"] = m["tool_calls"]
         if m["role"] == "tool":
             item["tool_call_id"] = m["tool_call_id"]
         out.append(item)
+    close_steps()
     return out
 
 
@@ -136,10 +155,7 @@ class Agent:
         reasoning: Dict[str, List[Dict[str, Any]]] = {}
         while not cancelled.is_set():
             saved_messages = self.store.messages(conversation_id)
-            history = history_for_model(saved_messages)
-            for item, m in zip(history, saved_messages):
-                if m["id"] in reasoning:
-                    item["reasoning"] = reasoning[m["id"]]
+            history = history_for_model(saved_messages, reasoning)
             blocks: List[Dict[str, Any]] = []
             text_parts: List[str] = []
             calls: List[Dict[str, Any]] = []
@@ -200,7 +216,9 @@ class Agent:
                 try:
                     ctx.shown = tool.facts(call["arguments"], ctx)
                 except (ToolError, KeyError, ValueError, TypeError) as e:
-                    return "Error: %s" % e
+                    result = "Error: %s" % e
+                    self.store.log_tool_run(ctx.conversation_id, tool.name, call["arguments"], tool.kind, "not_needed", False, result)
+                    return result
                 shown = dict(call["arguments"], **ctx.shown)  # the app's own facts win over the model's
             approved = self.gate.ask(
                 ctx.conversation_id, tool.name, shown, lambda a: emit("approval", a), cancelled

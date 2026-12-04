@@ -9,6 +9,7 @@ import queue
 import re
 import secrets
 import threading
+import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
@@ -159,6 +160,11 @@ def make_handler(app: App):
                 raise HttpError(404, "Not found.")
             except HttpError as e:
                 self._json(e.status, {"error": str(e)})
+            except (BrokenPipeError, ConnectionResetError):
+                raise  # the window closed: there is nobody to answer
+            except Exception:
+                traceback.print_exc()
+                self._json(500, {"error": "That did not work. The details are in the terminal window AgentCoreo runs in."})
 
         do_GET = do_POST = do_PUT = do_PATCH = _dispatch
 
@@ -190,7 +196,7 @@ def make_handler(app: App):
             self._json(200, app.store.list_conversations())
 
         def h_create_conversation(self):
-            title = (self._body().get("title") or "New chat").strip()
+            title = self._text("title") or "New chat"
             self._json(201, app.store.create_conversation(title))
 
         def h_get_conversation(self, cid):
@@ -203,7 +209,7 @@ def make_handler(app: App):
 
         def h_rename_conversation(self, cid):
             self._conversation(cid)
-            title = (self._body().get("title") or "").strip()
+            title = self._text("title")
             if not title:
                 raise HttpError(400, "A title is required.")
             app.store.rename_conversation(cid, title)
@@ -226,7 +232,7 @@ def make_handler(app: App):
 
         def h_send_message(self, cid):
             conv = self._conversation(cid)
-            text = (self._body().get("text") or "").strip()
+            text = self._text("text")
             if not text:
                 raise HttpError(400, "The message is empty.")
             try:
@@ -349,6 +355,12 @@ def make_handler(app: App):
             if not app.store.forget(fid):
                 raise HttpError(404, "No current fact with that id.")
             self._json(200, {"ok": True})
+
+        def _text(self, name: str) -> str:
+            value = self._body().get(name) or ""
+            if not isinstance(value, str):
+                raise HttpError(400, "The %s must be text." % name)
+            return value.strip()
 
         def _texts(self, *names: str) -> Tuple[str, ...]:
             body = self._body()

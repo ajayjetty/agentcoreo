@@ -122,6 +122,14 @@ CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS change_log (
+    id TEXT PRIMARY KEY,
+    record TEXT NOT NULL,
+    field TEXT NOT NULL,
+    old_value TEXT,
+    new_value TEXT NOT NULL,
+    created_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS documents (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -190,8 +198,16 @@ class Store:
             row = self._db.execute("SELECT * FROM conversations WHERE id = ?", (conversation_id,)).fetchone()
         return dict(row) if row else None
 
+    def _log_change(self, record: str, field: str, old: Optional[str], new: str) -> None:
+        """The value a change replaces, kept. Called with the lock held, in the same commit as the change."""
+        if old != new:
+            self._db.execute("INSERT INTO change_log VALUES (?, ?, ?, ?, ?, ?)", (_id(), record, field, old, new, time.time()))
+
     def rename_conversation(self, conversation_id: str, title: str) -> None:
         with self._lock:
+            row = self._db.execute("SELECT title FROM conversations WHERE id = ?", (conversation_id,)).fetchone()
+            if row:
+                self._log_change(conversation_id, "title", row["title"], title)
             self._db.execute("UPDATE conversations SET title = ? WHERE id = ?", (title, conversation_id))
             self._db.commit()
 
@@ -287,6 +303,8 @@ class Store:
         if cut is None:
             raise KeyError(up_to_message_id)
         end = cut + 1 if include_message else cut
+        while include_message and end < len(history) and history[end]["role"] == "tool":
+            end += 1  # the results of the steps in that message belong to it
         new = self.create_conversation(title=source["title"] + " (fork)", forked_from=conversation_id)
         copies = {}
         for m in history[:end]:
@@ -608,6 +626,8 @@ class Store:
     def set_settings(self, values: Dict[str, str]) -> None:
         with self._lock:
             for k, v in values.items():
+                row = self._db.execute("SELECT value FROM settings WHERE key = ?", (k,)).fetchone()
+                self._log_change("settings", k, row["value"] if row else None, str(v))
                 self._db.execute(
                     "INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                     (k, str(v)),
