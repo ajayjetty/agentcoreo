@@ -159,6 +159,11 @@ Every version keeps: one approval gate, 127.0.0.1 only, standard library only, n
   answers that were cut off, filtered or broken off are reported like Anthropic ones, with their token use; a chat can be
   saved as a text file, and everything as one backup file; the browser tool can choose an option in a list, behind the gate.
 
+- **V6, approved commands stay in their folder (12-04):** on macOS an approved command can change files only inside the
+  workspace (and its own temporary folder), using the sandbox built into macOS; reading, the network and programs work as
+  before. On by default; Settings can give commands the user's full rights again. Every command card says which. On other
+  systems the card says commands have full rights.
+
 Not built, and why:
 
 | Item | Reason |
