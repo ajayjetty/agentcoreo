@@ -8,9 +8,11 @@ from .base import READS, Tool, ToolError, schema
 
 def _search(args, ctx):
     query = (args.get("query") or "").strip()
+    documents = ctx.store.list_documents()
+    if not documents:
+        return "No documents on file."
     if not query:
-        documents = ctx.store.list_documents()
-        return json.dumps([{"document_id": d["id"], "name": d["name"]} for d in documents]) if documents else "No documents on file."
+        return json.dumps([{"document_id": d["id"], "name": d["name"]} for d in documents])
     hits = ctx.store.search_documents(query)
     if not hits:
         return "No passage contains all of those words. Try fewer words, or an empty query to list documents."

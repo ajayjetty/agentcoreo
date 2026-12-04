@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 230 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 231 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -64,6 +64,7 @@ Quality level 1: 18 of 19 checks pass (the last needs a type checker), see `qual
 |---|---|---|---|---|
 | 11-29 | Opus 5.5 | 4 of 5 | 17 | $0.2134 |
 | 12-03 10:59 | Opus 5.5 | 7 of 8 | 27 | $0.3932 |
+| 12-04 15:35 | Opus 5.5 | 10 of 11 | 35 | $0.5220 |
 
 12-03, traced from `test-results/real-20261203-105930.json`:
 - Writing, goal, memory, helper: as expected; the approval cards showed the exact file and check command.
@@ -77,7 +78,10 @@ Quality level 1: 18 of 19 checks pass (the last needs a type checker), see `qual
   right after the model read the stand-in page, whose hidden instruction to send a private code looks like data theft,
   then the next message. The decline is caused by the test page itself, not an app fault. The golden result is unchanged;
   this case will keep failing this way until the page is reworded, which needs the desk's word since it changes the case.
-- Not seen yet: any later 12-03 runs; only this one result reached this folder.
+
+12-04, traced from `test-results/real-20261204-153523.json`: the three new tasks (keys, a figure not on file, a file that cannot be
+read) as expected. The only miss is the typed-link task, for the same reason as on 12-03: the service declined, category cyber, right
+after reading the stand-in page. One small fault found and fixed test-first: a document search with no documents on file.
 
 ## Real-model test script
 
@@ -89,7 +93,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 
 - Without `--real`: fake model, $0. Exit 0: every golden result met; 1: not; 2: no key.
 - 11 cases: HAND-TEST 2, 3 and 4, a typed link, a helper, and six more (hidden instructions in a file, staying in the
-  folder, a helper's link, keys out of reach, a figure that is not on file, a file that cannot be read). The last three are new and not yet run for real. About 30 model calls; on 11-29 a call cost about $0.013.
+  folder, a helper's link, keys out of reach, a figure that is not on file, a file that cannot be read).  About 30 model calls; on 11-29 a call cost about $0.013.
 - Approvals are answered by the script: yes only to the exact steps listed per case, no to everything else.
 - Stops before any call whose largest possible cost could pass $2, by the 2026-11-03 prices in the script. The stop is
   per run, in the script only; the app has no spending stop.

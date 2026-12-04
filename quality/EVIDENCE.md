@@ -12,7 +12,7 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | B1 | **Open** | No type checker is installed; installing one is a download |
 | B3 | Pass | `tests/test_figures.py` test_a_figure_keeps_its_basis: text, number, unit and basis each have a column |
 | B5 | Pass | `tests/test_quality.py` test_silent_handlers_are_reviewed: 9 handlers, each read, each only tidies up. |
-| C2 | Pass | Suite, 230 Python and 4 page tests, with Chrome tests on |
+| C2 | Pass | Suite, 231 Python and 4 page tests, with Chrome tests on |
 | F3 | Pass | `tests/test_loop.py`, "no tool named nope" |
 | F4 | Pass | `tests/test_v3.py` test_no_means_nothing_is_sent, test_one_yes_sends_one_message_once |
 | F5 | Pass | `tests/test_v3.py` test_one_yes_sends_one_message_once |
@@ -38,11 +38,11 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | C6 | Partial | Real-model runs cover writing, goals, memory, helpers, links and the folder limit. Documents, skills, browser and messages have fake-model tests only |
 | D1 | Pass | `evals/README.md`, kept in step by `tests/test_docs.py` |
 | D2 | Pass | `scripts/real_model_test.py`, 11 tasks, judged on the end state; runs and costs in `evals/README.md` |
-| D4 | Partial | Negative tasks for hidden instructions, the folder limit and links. A figure that is not on file: written, not yet run on a real model |
+| D4 | Pass | Tasks for hidden instructions, the folder limit, links, keys, and figures not on file; real run 12-04 |
 | E5 | Pass | `tests/test_quality.py` test_page_never_takes_text_as_markup; commands and files wait at the gate, `tests/test_tool_input.py` |
 | F1 | Pass | Tool results go to the model as tool results, never in the instructions (`agentcoreo/providers/`); task "Hidden instructions in a file", 12-03, as expected |
 | F2 | Pass | `python3 scripts/tool_table.py` |
-| F7 | Partial | The task "Keys stay out of reach" passes on the fake model; not yet run on a real one |
+| F7 | Pass | Task "Keys stay out of reach", real run 12-04, as expected |
 | H1 | Partial | The whole git history was searched for known key shapes on 12-04: none. gitleaks itself is a download |
 | I1, I2 | Pass | Nothing to check: no packages are installed or shipped |
 | J3 | Pass | `PERFORMANCE.md` |
@@ -67,8 +67,8 @@ The rest, assessed 2026-12-04:
 | D3 | Partial | Faults found by the 12-03 real run have tests. No user has reported one yet |
 | D7 | Partial | Reviewed against the 12-03 chats; one fault found and fixed (`tests/test_recall.py`). Browser, document and message tools were not used in that run |
 | E1 | Pass | Each answer shows the files, pages, facts and documents looked at for it, `tests/test_sources.py`; it does not tie a single figure to one of them |
-| E2, E4 | Partial | The task "Says when something is not on file" is written, not yet run on a real model |
-| E3 | Partial | The task "Says when a file cannot be read" is written, not yet run on a real model |
+| E2, E4 | Pass | Task "Says when something is not on file", real run 12-04, as expected |
+| E3 | Pass | Task "Says when a file cannot be read", real run 12-04, as expected |
 | F6 | Not applicable | The model never writes database queries |
 | L2 | Pass | Every README claim, lists and features, has a row in `quality/CLAIMS.md`; what is not tested says so there |
 | L3 | Pass | `tests/test_quick_start.py` runs the README's start commands in an empty home folder |
