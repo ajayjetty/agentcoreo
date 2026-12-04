@@ -40,7 +40,8 @@ Click **Settings** and pick one:
 | Ollama | `llama3.1` (a model that supports tools) | leave empty for `http://127.0.0.1:11434` | none |
 
 Keys are saved in the macOS keychain, never in the app's database. On Linux or Windows set
-`AGENTCOREO_ANTHROPIC_API_KEY` or `AGENTCOREO_OPENAI_API_KEY` in the terminal before starting.
+`AGENTCOREO_ANTHROPIC_API_KEY` or `AGENTCOREO_OPENAI_API_KEY` in the terminal before starting (for Channels,
+`AGENTCOREO_SLACK_WEBHOOK` or `AGENTCOREO_TELEGRAM_TOKEN`).
 Paid services bill you for every message.
 
 ## What it can do
@@ -70,7 +71,7 @@ as one backup file. **Channels** connects a Slack webhook or a Telegram bot for 
 addresses on this computer or your private network. Word files need macOS.
 
 File tools refuse any path outside the workspace, including through symlinks. Shell commands start in
-the workspace but run with your user's rights, which is why each one waits for your yes. A command is
+the workspace, and each one waits for your yes; Safety below says what it can reach. A command is
 stopped after 5 minutes.
 
 You can also **Stop** a reply, **Fork from here** on any answer, and **Edit and resend** a message

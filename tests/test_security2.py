@@ -1,5 +1,6 @@
 """Second pass, 2026-11-29: holes in the v4.1.0 fixes themselves."""
 import http.server
+import importlib.util
 import os
 import stat
 import tempfile
@@ -103,13 +104,14 @@ class ProxyEnvTest(unittest.TestCase):
         self.addCleanup(s.shutdown)
         env = {"http_proxy": "http://127.0.0.1:%d" % s.server_address[1], "no_proxy": ""}
         with mock.patch.dict(os.environ, env):
-            import importlib
-            opener = importlib.reload(base)
+            # A private copy that starts with this environment; reloading the shared one would change its error type for other tests.
+            spec = importlib.util.spec_from_file_location("base_copy", base.__file__)
+            opener = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(opener)
             try:
                 list(opener.post_lines("http://127.0.0.1:9/", {}, {"x-api-key": "S"}))
             except Exception:
                 pass
-        importlib.reload(base)
         self.assertEqual(got, [])
 
 

@@ -55,6 +55,29 @@ def safe_base_url(url: str) -> bool:
         return False
 
 
+def refusal(status: int) -> str:
+    if status in (401, 403):
+        return "The model service refused the key. Check it in Settings."
+    if status == 404:
+        return "The model service does not know this address or model name. Check both in Settings."
+    if status == 429:
+        return "The model service says there were too many requests, or the account has no credit left."
+    if status >= 500:
+        return "The model service is busy or down. Send your message again later."
+    return "The model service refused the request."
+
+
+def decoded(text: str) -> Dict[str, Any]:
+    """One piece of an answer."""
+    try:
+        piece = json.loads(text)
+    except ValueError:
+        piece = None
+    if not isinstance(piece, dict):
+        raise ProviderError("What the model service sent is not an answer. Check the base URL in Settings.")
+    return piece
+
+
 def post_lines(url: str, body: Dict[str, Any], headers: Dict[str, str], timeout: float = 300) -> Iterator[str]:
     """POST JSON and yield the response body line by line as it arrives."""
     data = json.dumps(body).encode("utf-8")
@@ -66,10 +89,12 @@ def post_lines(url: str, body: Dict[str, Any], headers: Dict[str, str], timeout:
         local = urllib.parse.urlsplit(url).hostname in LOCAL_HOSTS
         resp = (_local_opener if local else _opener).open(req, timeout=timeout)
     except urllib.error.HTTPError as e:
-        detail = e.read().decode("utf-8", "replace")[:2000]
-        raise ProviderError("HTTP %s from %s: %s" % (e.code, url, detail)) from None
+        detail = e.read().decode("utf-8", "replace").strip()
+        raise ProviderError(refusal(e.code) + (" It said: " + detail if detail else "")) from None
     except urllib.error.URLError as e:
         raise ProviderError("Could not reach %s: %s" % (url, e.reason)) from None
+    except (OSError, http.client.HTTPException):
+        raise ProviderError("The model service did not answer. Send your message again.") from None
     with resp:
         while True:
             try:

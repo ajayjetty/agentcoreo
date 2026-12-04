@@ -36,6 +36,7 @@ class StoreTest(unittest.TestCase):
         self.s.remember("user", "city", value_text="Denver")
         self.s.remember("user", "budget", value_number=2500, unit="USD")
         current = self.s.recall("USER")
+        self.assertEqual(len(current), 2)
         self.assertEqual({f["attribute"]: f["value_text"] or f["value_number"] for f in current},
                          {"city": "Denver", "budget": 2500})
         total = self.s._db.execute("SELECT COUNT(*) FROM facts").fetchone()[0]

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, Iterator, List
 
-from .base import Provider, ProviderError, post_lines
+from .base import Provider, ProviderError, decoded, post_lines
 
 
 def to_ollama(system: str, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -27,7 +27,7 @@ def parse_ollama_stream(lines: Iterator[str]) -> Iterator[Dict[str, Any]]:
     for line in lines:
         if not line.strip():
             continue
-        ev = json.loads(line)
+        ev = decoded(line)
         if ev.get("error"):
             raise ProviderError(ev["error"])
         msg = ev.get("message") or {}

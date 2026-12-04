@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, Iterator, List
 
-from .base import Provider, ProviderError, post_lines, sse_data
+from .base import Provider, ProviderError, decoded, post_lines, sse_data
 
 
 STOPPED = {
@@ -43,7 +43,7 @@ def parse_anthropic_stream(payloads: Iterator[str]) -> Iterator[Dict[str, Any]]:
     usage: Dict[str, int] = {}
     ended = False
     for payload in payloads:
-        ev = json.loads(payload)
+        ev = decoded(payload)
         kind = ev.get("type")
         if kind == "content_block_start" and ev["content_block"]["type"] == "tool_use":
             tool = {"id": ev["content_block"]["id"], "name": ev["content_block"]["name"], "json": ""}

@@ -85,6 +85,7 @@ ROUTES = [
     ("GET", r"/api/conversations/([0-9a-f]+)/export", "export"),
     ("GET", r"/api/backup", "backup"),
     ("GET", r"/api/search", "search"),
+    ("GET", r"/health", "health"),
 ]
 
 
@@ -192,6 +193,10 @@ def make_handler(app: App):
             if conv is None:
                 raise HttpError(404, "No such conversation.")
             return conv
+
+        def h_health(self):
+            app.store.get_settings()  # the database answers
+            self._json(200, {"ok": True})
 
         # conversations ----------------------------------------------------
         def h_list_conversations(self):

@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from typing import Any, Dict, Iterator, List
 
-from .base import Provider, ProviderError, post_lines, sse_data
+from .base import Provider, ProviderError, decoded, post_lines, sse_data
 
 
 def to_openai(system: str, messages: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -37,7 +37,7 @@ def parse_openai_stream(payloads: Iterator[str]) -> Iterator[Dict[str, Any]]:
     for payload in payloads:
         if payload.strip() == "[DONE]":
             break
-        ev = json.loads(payload)
+        ev = decoded(payload)
         if "error" in ev:
             raise ProviderError(str(ev["error"]))
         usage = ev.get("usage")
