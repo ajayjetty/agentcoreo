@@ -43,7 +43,7 @@ workspace folder must exist and may not hold the app or its data. Last full run,
 
 Red commits: V6 966dc96 (6 of 9 failed), V7 b495f3a (4 of 5 failed), after V7 7afacaa (7 of 7 failed).
 
-After V7, not tagged: a chat goes on after the app closed during a step, after "Fork from here" on an answer with steps, and
+v7.1.0: a chat goes on after the app closed during a step, after "Fork from here" on an answer with steps, and
 after an empty answer; settings and chat titles keep their old values (`change_log`); a fault inside the app is told;
 a badly formed tool request from a model is refused before anyone is asked (`tests/test_tool_input.py`).
 Quality level 1: 18 of 19 checks pass (the last needs a type checker), see `quality/EVIDENCE.md`; open problems are in `KNOWN_ISSUES.md`.
@@ -114,7 +114,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 ## Next
 
 1. Trace any further real-model results and fix real faults test-first, without changing golden results.
-2. Level 2 checks that need no download (list in `quality/EVIDENCE.md`), and the items below as the owner says yes.
+2. What is left at level 2 without a download: structured logs (J5). The rest of `quality/EVIDENCE.md` needs a yes, a paid run or a download.
 
 ## Needs the owner
 

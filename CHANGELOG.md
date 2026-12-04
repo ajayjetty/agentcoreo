@@ -2,12 +2,13 @@
 
 Each version is a git tag.
 
-**After 7.0.0**
+**7.1.0** (to go back: 7.0.0, with the copy of your data made before upgrading)
 - A chat keeps working after the app closed during a step, after "Fork from here" on an answer with steps, and after an empty answer.
 - Wrong values, from the window or from a model, are refused clearly and nothing is saved.
 - A model service that hangs, hangs up or refuses is explained in plain words, kept with the chat.
 - Saved figures keep their basis. Settings and chat titles keep their old values. Model calls keep the time they took.
 - A page read before it finished loading says so.
+- Panels have names for screen readers, small buttons are readable, and Settings fits a phone.
 
 **7.0.0** A switch takes the network away from approved commands on macOS.
 

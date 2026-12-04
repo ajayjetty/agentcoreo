@@ -48,6 +48,7 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | J3 | Pass | `PERFORMANCE.md` |
 | J5 | Partial | `/health` answers and a hung model call ends with a clear message (`tests/test_service_faults.py`). There are no structured logs on standard output; tool runs and model calls are in the database |
 | K2 | Pass | `UPGRADING.md`, `scripts/upgrade_check.py` |
+| K5 | Pass | `CHANGELOG.md` names the version to go back to |
 | L1 | Pass | `quality/CLAIMS.md`, `tests/test_docs.py` |
 | L4 | Pass | `tests/test_docs.py` |
 | L5 | Partial | Links between files: `tests/test_docs.py`. Web addresses are not checked |
