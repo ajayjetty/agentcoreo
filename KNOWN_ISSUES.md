@@ -3,7 +3,7 @@
 How often each happens is unknown unless stated.
 
 - **No type checker runs on the code.** Installing one is a download.
-- **An older version cannot save into data a newer version has opened.** Keep a copy before upgrading, see UPGRADING.md.
+- **Version 7.0.0 and older cannot save into data a newer version has opened.** Keep a copy before upgrading, see UPGRADING.md.
 - **A model call that fails before the service reports its tokens is not in the list of calls.**
 - **An approved command can read every file you can,** and can use the network unless you switched that off. Outside macOS it can also change any file you can.
 - **An approved click does whatever the page's own code does.**

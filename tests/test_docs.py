@@ -6,6 +6,7 @@ import sys
 import unittest
 
 from agentcoreo.keys import ENV
+from scripts.real_model_test import CASES
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DOCS = [n for n in os.listdir(ROOT) if n.endswith(".md")]
@@ -46,3 +47,8 @@ class DocsTest(unittest.TestCase):
             for target in re.findall(r"\]\(([^)#]+)", read(doc)):
                 if "://" not in target:
                     self.assertTrue(os.path.exists(os.path.join(ROOT, target)), (doc, target))
+
+    def test_every_real_model_task_is_described(self):
+        """[D1]"""
+        for name, _, _ in CASES:
+            self.assertIn("| %s |" % name, read("evals", "README.md"))

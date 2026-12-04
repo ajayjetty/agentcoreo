@@ -190,7 +190,8 @@ class Store:
         row = {"id": _id(), "title": title, "created_at": now, "updated_at": now, "forked_from": forked_from}
         with self._lock:
             self._db.execute(
-                "INSERT INTO conversations VALUES (:id, :title, :created_at, :updated_at, :forked_from)", row
+                "INSERT INTO conversations (id, title, created_at, updated_at, forked_from)"
+                " VALUES (:id, :title, :created_at, :updated_at, :forked_from)", row
             )
             self._db.commit()
         return row
@@ -208,7 +209,8 @@ class Store:
     def _log_change(self, record: str, field: str, old: Optional[str], new: str) -> None:
         """The value a change replaces, kept. Called with the lock held, in the same commit as the change."""
         if old != new:
-            self._db.execute("INSERT INTO change_log VALUES (?, ?, ?, ?, ?, ?)", (_id(), record, field, old, new, time.time()))
+            self._db.execute("INSERT INTO change_log (id, record, field, old_value, new_value, created_at)"
+                             " VALUES (?, ?, ?, ?, ?, ?)", (_id(), record, field, old, new, time.time()))
 
     def rename_conversation(self, conversation_id: str, title: str) -> None:
         with self._lock:
@@ -245,7 +247,8 @@ class Store:
                 "typed": int(typed),
             }
             self._db.execute(
-                "INSERT INTO messages VALUES (:id, :conversation_id, :seq, :role, :content, :tool_calls,"
+                "INSERT INTO messages (id, conversation_id, seq, role, content, tool_calls, tool_call_id, created_at, typed)"
+                " VALUES (:id, :conversation_id, :seq, :role, :content, :tool_calls,"
                 " :tool_call_id, :created_at, :typed)",
                 row,
             )
@@ -268,7 +271,7 @@ class Store:
 
     def add_search_links(self, conversation_id: str, urls: List[str]) -> None:
         with self._lock:
-            self._db.executemany("INSERT OR IGNORE INTO search_links VALUES (?, ?)", [(conversation_id, u) for u in urls])
+            self._db.executemany("INSERT OR IGNORE INTO search_links (conversation_id, url) VALUES (?, ?)", [(conversation_id, u) for u in urls])
             self._db.commit()
 
     def known_links(self, conversation_id: str) -> set:
@@ -330,7 +333,8 @@ class Store:
                "message": message, "category": category, "explanation": explanation, "partial": partial,
                "created_at": time.time()}
         with self._lock:
-            self._db.execute("INSERT INTO turn_problems VALUES (:id, :conversation_id, :after_message_id, :kind, :message,"
+            self._db.execute("INSERT INTO turn_problems (id, conversation_id, after_message_id, kind, message, category, explanation, partial, created_at)"
+                             " VALUES (:id, :conversation_id, :after_message_id, :kind, :message,"
                              " :category, :explanation, :partial, :created_at)", row)
             self._db.commit()
         return row
@@ -362,7 +366,7 @@ class Store:
         row = {"id": _id(), "name": name, "content": content, "created_at": time.time()}
         paragraphs = [p for p in content.replace("\r\n", "\n").split("\n\n") if p.strip()]
         with self._lock:
-            self._db.execute("INSERT INTO documents VALUES (:id, :name, :content, :created_at)", row)
+            self._db.execute("INSERT INTO documents (id, name, content, created_at) VALUES (:id, :name, :content, :created_at)", row)
             self._db.executemany(
                 "INSERT INTO passages_fts VALUES (?, ?, ?)", [(row["id"], i, p) for i, p in enumerate(paragraphs)]
             )
@@ -422,7 +426,8 @@ class Store:
                 (row["id"], entity, attribute),
             )
             self._db.execute(
-                "INSERT INTO facts VALUES (:id, :entity, :attribute, :value_text, :value_number, :unit,"
+                "INSERT INTO facts (id, entity, attribute, value_text, value_number, unit, source_conversation_id, created_at, replaced_by, closed_at, basis)"
+                " VALUES (:id, :entity, :attribute, :value_text, :value_number, :unit,"
                 " :source_conversation_id, :created_at, :replaced_by, :closed_at, :basis)",
                 row,
             )
@@ -462,7 +467,8 @@ class Store:
     def add_task(self, title: str, prompt: str) -> Dict[str, Any]:
         row = {"id": _id(), "title": title, "prompt": prompt, "created_at": time.time(), "closed_at": None}
         with self._lock:
-            self._db.execute("INSERT INTO saved_tasks VALUES (:id, :title, :prompt, :created_at, :closed_at)", row)
+            self._db.execute("INSERT INTO saved_tasks (id, title, prompt, created_at, closed_at)"
+                             " VALUES (:id, :title, :prompt, :created_at, :closed_at)", row)
             self._db.commit()
         return row
 
@@ -487,7 +493,8 @@ class Store:
             self._db.execute(
                 "UPDATE skills SET closed_at = ? WHERE name = ? AND closed_at IS NULL", (row["created_at"], name)
             )
-            self._db.execute("INSERT INTO skills VALUES (:id, :name, :instructions, :created_at, :closed_at)", row)
+            self._db.execute("INSERT INTO skills (id, name, instructions, created_at, closed_at)"
+                             " VALUES (:id, :name, :instructions, :created_at, :closed_at)", row)
             self._db.commit()
         return row
 
@@ -510,7 +517,8 @@ class Store:
                "check_command": check_command, "status": "open", "created_at": time.time(), "finished_at": None}
         with self._lock:
             self._db.execute(
-                "INSERT INTO goals VALUES (:id, :conversation_id, :title, :check_command, :status, :created_at, :finished_at)", row
+                "INSERT INTO goals (id, conversation_id, title, check_command, status, created_at, finished_at)"
+                " VALUES (:id, :conversation_id, :title, :check_command, :status, :created_at, :finished_at)", row
             )
             self._db.commit()
         return row
@@ -541,7 +549,8 @@ class Store:
     ) -> None:
         with self._lock:
             self._db.execute(
-                "INSERT INTO tool_runs VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO tool_runs (id, conversation_id, tool, arguments, kind, decision, ok, result, created_at)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (_id(), conversation_id, tool, json.dumps(arguments), kind, decision, int(ok), result, time.time()),
             )
             self._db.commit()
@@ -557,7 +566,8 @@ class Store:
                   seconds: Optional[float] = None) -> None:
         with self._lock:
             self._db.execute(
-                "INSERT INTO model_usage VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO model_usage (id, conversation_id, provider, model, input_tokens, cache_write_tokens, cache_read_tokens, output_tokens, created_at, seconds)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (_id(), conversation_id, provider, model, usage.get("input_tokens", 0),
                  usage.get("cache_creation_input_tokens", 0), usage.get("cache_read_input_tokens", 0),
                  usage.get("output_tokens", 0), time.time(), seconds),
@@ -575,7 +585,8 @@ class Store:
         row = (_id(), model, input_pm, output_pm, cache_write_pm, cache_read_pm, time.time(), None)
         with self._lock:
             self._db.execute("UPDATE model_prices SET replaced_by = ? WHERE model = ? AND replaced_by IS NULL", (row[0], model))
-            self._db.execute("INSERT INTO model_prices VALUES (?, ?, ?, ?, ?, ?, ?, ?)", row)
+            self._db.execute("INSERT INTO model_prices (id, model, input_per_million, output_per_million, cache_write_per_million, cache_read_per_million, created_at, replaced_by)"
+                             " VALUES (?, ?, ?, ?, ?, ?, ?, ?)", row)
             self._db.commit()
 
     def prices(self) -> Dict[str, Dict[str, Any]]:
@@ -587,7 +598,7 @@ class Store:
         rid = _id()
         with self._lock:
             self._db.execute("UPDATE usage_warning SET replaced_by = ? WHERE replaced_by IS NULL", (rid,))
-            self._db.execute("INSERT INTO usage_warning VALUES (?, ?, ?, NULL)", (rid, usd, time.time()))
+            self._db.execute("INSERT INTO usage_warning (id, usd_per_chat, created_at, replaced_by) VALUES (?, ?, ?, NULL)", (rid, usd, time.time()))
             self._db.commit()
 
     def warning(self) -> Optional[float]:
@@ -648,7 +659,7 @@ class Store:
                 row = self._db.execute("SELECT value FROM settings WHERE key = ?", (k,)).fetchone()
                 self._log_change("settings", k, row["value"] if row else None, str(v))
                 self._db.execute(
-                    "INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                    "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
                     (k, str(v)),
                 )
             self._db.commit()

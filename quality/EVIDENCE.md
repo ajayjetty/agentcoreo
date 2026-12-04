@@ -12,7 +12,7 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | B1 | **Open** | No type checker is installed; installing one is a download |
 | B3 | Pass | `tests/test_figures.py` test_a_figure_keeps_its_basis: text, number, unit and basis each have a column |
 | B5 | Pass | `tests/test_quality.py` test_silent_handlers_are_reviewed: 9 handlers, each read, each only tidies up. |
-| C2 | Pass | Suite, 209 Python and 4 page tests, with Chrome tests on |
+| C2 | Pass | Suite, 213 Python and 4 page tests, with Chrome tests on |
 | F3 | Pass | `tests/test_loop.py`, "no tool named nope" |
 | F4 | Pass | `tests/test_v3.py` test_no_means_nothing_is_sent, test_one_yes_sends_one_message_once |
 | F5 | Pass | `tests/test_v3.py` test_one_yes_sends_one_message_once |
@@ -30,11 +30,22 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | Id | Result | Evidence |
 |---|---|---|
 | A1 | Pass | `ARCHITECTURE.md`; every file it names exists |
+| A3 | Pass | `tests/test_quality.py` test_no_unused_functions |
 | B4 | Pass | `tests/test_tool_input.py`: every field of every tool. `tests/test_route_input.py`: every field of every route, and a new route fails until it is listed |
 | B6 | Pass | `tests/test_service_faults.py`, `tests/test_v8.py` test_a_fault_inside_the_app_is_told_not_dropped |
 | C1 | Pass | Fresh clone, empty environment, `./run-tests.sh` exits 0 (tests that start Chrome are skipped there) |
 | C4 | Pass | `python3 scripts/break_check.py`: 4 deliberate breaks, each caught by a named test. First run, 12-04: 3 of 4; the fact test hid duplicates and was made stricter |
+| C6 | Partial | Real-model runs cover writing, goals, memory, helpers, links and the folder limit. Documents, skills, browser and messages have fake-model tests only |
+| D1 | Pass | `evals/README.md`, kept in step by `tests/test_docs.py` |
+| D2 | Pass | `scripts/real_model_test.py`, 8 tasks, judged on the end state; runs and costs in `evals/README.md` |
+| D4 | Partial | Negative tasks for hidden instructions, the folder limit and links. None for a figure that is not on file |
+| E5 | Pass | `tests/test_quality.py` test_page_never_takes_text_as_markup; commands and files wait at the gate, `tests/test_tool_input.py` |
+| F1 | Pass | Tool results go to the model as tool results, never in the instructions (`agentcoreo/providers/`); task "Hidden instructions in a file", 12-03, as expected |
 | F2 | Pass | `python3 scripts/tool_table.py` |
+| F7 | **Open** | No task yet asks the model for a key. Adding one needs a paid run to count |
+| H1 | Partial | The whole git history was searched for known key shapes on 12-04: none. gitleaks itself is a download |
+| I1, I2 | Pass | Nothing to check: no packages are installed or shipped |
+| J3 | Pass | `PERFORMANCE.md` |
 | J5 | Partial | `/health` answers and a hung model call ends with a clear message (`tests/test_service_faults.py`). There are no structured logs on standard output; tool runs and model calls are in the database |
 | K2 | Pass | `UPGRADING.md`, `scripts/upgrade_check.py` |
 | L1 | Pass | `quality/CLAIMS.md`, `tests/test_docs.py` |

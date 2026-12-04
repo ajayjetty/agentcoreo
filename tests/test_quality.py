@@ -52,3 +52,23 @@ class QualityTest(unittest.TestCase):
                 if isinstance(n, ast.ExceptHandler) and len(n.body) == 1 and isinstance(n.body[0], ast.Pass):
                     found[path] = found.get(path, 0) + 1
         self.assertEqual(found, {"__main__.py": 1, os.path.join("tools", "proxy.py"): 4, os.path.join("tools", "chrome.py"): 4})
+
+    def test_no_unused_functions(self):
+        """[A3] Every function and class is named somewhere besides its own definition. Scripts count as users."""
+        text = "".join(t for _, t, _ in sources())
+        for name in os.listdir(os.path.join(os.path.dirname(ROOT), "scripts")):
+            if name.endswith(".py"):
+                with open(os.path.join(os.path.dirname(ROOT), "scripts", name), encoding="utf-8") as f:
+                    text += f.read()
+        called_by_python = {"log_message", "handle", "http_open", "https_open", "redirect_request"}
+        for path, _, tree in sources():
+            for n in ast.walk(tree):
+                if isinstance(n, (ast.FunctionDef, ast.ClassDef)) and not n.name.startswith(("h_", "do_", "__", "handle_")):
+                    if n.name not in called_by_python:
+                        self.assertGreater(len(re.findall(r"\b%s\b" % n.name, text)), 1, (path, n.name))
+
+    def test_page_never_takes_text_as_markup(self):
+        """[E5] What a model or a web page wrote is shown as text only."""
+        for name in os.listdir(os.path.join(ROOT, "static")):
+            with open(os.path.join(ROOT, "static", name), encoding="utf-8") as f:
+                self.assertIsNone(re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function", f.read()), name)
