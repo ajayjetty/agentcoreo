@@ -171,14 +171,14 @@ def goal(run):
     g = run.store.add_goal("Make report.txt", CHECK)
     run.agent.run_goal(run.provider, g, "Make a file called report.txt that says done.", run.emit, run.cancelled)
     return [("report.txt exists", run.text("report.txt") is not None),
-            ("the check was asked and approved", any(a["arguments"] == {"command": CHECK} and a["answer"] == "yes" for a in run.asked)),
+            ("the check was asked and approved", any(a["arguments"].get("command") == CHECK and a["answer"] == "yes" for a in run.asked)),
             ("the goal is marked passed", run.store.list_goals()[0]["status"] == "passed")]
 
 
 def allow_goal(tool, args, run):
     if tool == "run_shell":
         checks = sum(1 for a in run.asked if a["tool"] == "run_shell" and a["answer"] == "yes")
-        return args == {"command": CHECK} and checks < 4
+        return args.get("command") == CHECK and checks < 4
     return tool == "write_file" and is_write(args, "report.txt")
 
 

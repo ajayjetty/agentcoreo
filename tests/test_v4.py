@@ -99,7 +99,7 @@ class V4ServerTest(RestCase):
 
         def on_event(kind, data):
             if kind == "approval":
-                self.assertEqual(data["arguments"], {"command": "true"})
+                self.assertEqual(data["arguments"]["command"], "true")
                 self.req("POST", "/api/approvals/" + data["id"], {"approved": True})
 
         events = self.stream(g["conversation_id"], "go", on_event)

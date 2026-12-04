@@ -1,7 +1,11 @@
 """Run a shell command in the workspace folder, after the user says yes."""
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
+import sys
+import tempfile
 
 from ..keys import without_keys
 from .base import CHANGES, Tool, ToolError, schema
@@ -9,14 +13,67 @@ from .base import CHANGES, Tool, ToolError, schema
 TIMEOUT_SECONDS = 300  # a stuck command is stopped; output is never shortened
 
 
-def run_command(command, workspace):
-    """Returns the exit code and the full report."""
+CONFINED_TEXT, FULL_TEXT = "only files in the workspace", "anything you can change"
+
+
+def sandbox_available():
+    return sys.platform == "darwin" and shutil.which("sandbox-exec") is not None
+
+
+def confined(store):
+    """On unless the user switched it off in Settings."""
+    return store is not None and store.get_settings().get("commands_confined", "1") != "0"
+
+
+def may_change(store):
+    """The line the approval card shows, from the app's own setting, never from the model."""
+    return CONFINED_TEXT if confined(store) and sandbox_available() else FULL_TEXT
+
+
+def _quoted(path):
+    return '"%s"' % path.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def system_temp():
+    """macOS tools such as mktemp use this folder whatever TMPDIR says."""
     try:
-        done = subprocess.run(
-            command, shell=True, cwd=workspace, env=without_keys(), capture_output=True, text=True, timeout=TIMEOUT_SECONDS
-        )
+        out = subprocess.run(["getconf", "DARWIN_USER_TEMP_DIR"], capture_output=True, text=True, timeout=10).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return os.path.realpath(out) if out else None
+
+
+def _regex(text):
+    return "".join(c if c.isalnum() or c in "/_-" else "\\" + c for c in text)
+
+
+def profile(workspace, scratch):
+    """Everything is allowed except changing files outside the workspace, the command's own temporary folder, and new
+    files directly in the system temporary folder (never inside its subfolders, which belong to other programs)."""
+    places = " ".join("(subpath %s)" % _quoted(os.path.realpath(p)) for p in (workspace, scratch))
+    temp = system_temp()
+    if temp:
+        places += ' (regex #"^%s/[^/]+$")' % _regex(temp)
+    return ("(version 1)(allow default)(deny file-write*)"
+            "(allow file-write* %s (literal \"/dev/null\") (literal \"/dev/tty\") (regex #\"^/dev/fd/\"))" % places)
+
+
+def run_command(command, workspace, store=None):
+    """Returns the exit code and the full report."""
+    env, scratch = without_keys(), None
+    argv = command
+    if confined(store) and sandbox_available():
+        scratch = tempfile.mkdtemp(prefix="agentcoreo-cmd-")
+        env.update(TMPDIR=scratch, TMP=scratch, TEMP=scratch)
+        argv = ["sandbox-exec", "-p", profile(workspace, scratch), "/bin/sh", "-c", command]
+    try:
+        done = subprocess.run(argv, shell=scratch is None, cwd=workspace, env=env, capture_output=True, text=True,
+                              timeout=TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
         raise ToolError("The command was stopped after %d seconds." % TIMEOUT_SECONDS) from None
+    finally:
+        if scratch:
+            shutil.rmtree(scratch, ignore_errors=True)
     out = "Exit code %d" % done.returncode
     if done.stdout:
         out += "\n--- output ---\n" + done.stdout
@@ -29,7 +86,7 @@ def _run(args, ctx):
     command = (args.get("command") or "").strip()
     if not command:
         raise ToolError("A command is required.")
-    return run_command(command, ctx.workspace)[1]
+    return run_command(command, ctx.workspace, ctx.store)[1]
 
 
 RUN_SHELL = Tool(
@@ -38,4 +95,5 @@ RUN_SHELL = Tool(
     parameters=schema({"command": {"type": "string"}}, ["command"]),
     kind=CHANGES,
     run=_run,
+    facts=lambda args, ctx: {"may change": may_change(ctx.store)},
 )

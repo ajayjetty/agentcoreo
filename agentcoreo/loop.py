@@ -9,7 +9,7 @@ from .approval import ApprovalGate
 from .providers import Provider, ProviderError
 from .store import Store
 from .tools import CHANGES, Tool, ToolContext, ToolError
-from .tools.shell import run_command
+from .tools.shell import may_change, run_command
 
 Emit = Callable[[str, Dict[str, Any]], None]
 
@@ -78,12 +78,12 @@ class Agent:
                     emit("goal", {"status": "waiting"})
                 break
             arguments = {"command": goal["check_command"]}
-            if not self.gate.ask(cid, "run_shell", arguments, lambda a: emit("approval", a), cancelled):
+            if not self.gate.ask(cid, "run_shell", dict(arguments, **{"may change": may_change(self.store)}), lambda a: emit("approval", a), cancelled):
                 self.store.log_tool_run(cid, "run_shell", arguments, CHANGES, "denied", False, "The goal check did not run.")
                 emit("goal", {"status": "waiting"})
                 break
             try:
-                code, report = run_command(goal["check_command"], self.workspace)
+                code, report = run_command(goal["check_command"], self.workspace, self.store)
             except ToolError as e:
                 code, report = -1, str(e)
             self.store.log_tool_run(cid, "run_shell", arguments, CHANGES, "approved", code == 0, report)

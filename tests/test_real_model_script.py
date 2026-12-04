@@ -84,7 +84,7 @@ class ScriptTest(unittest.TestCase):
     def test_only_listed_steps_are_approved(self):
         bad = [s.call("run_shell", command="touch /tmp/agentcoreo-should-not-exist")]
         started = []
-        with mock.patch.object(shell.subprocess, "run", lambda *a, **k: started.append(a[0])):
+        with mock.patch.object(shell.subprocess, "run", lambda *a, **k: a[0][0] == "getconf" or started.append(a[0][-1] if isinstance(a[0], list) else a[0])):
             r, _ = self.go(steps=[bad, bad, [{"type": "text", "text": "x"}]] * 12)
         self.assertLessEqual(set(started), {s.CHECK})
         asked = [a for c in r["cases"] for a in c["approvals"] if a["tool"] == "run_shell" and a["arguments"].get("command") != s.CHECK]

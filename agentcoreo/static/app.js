@@ -180,7 +180,7 @@ function renderProblem(p) {
 
 function describeArgs(call) {
   const a = call.arguments || {};
-  if (call.name === "run_shell") return "$ " + a.command;
+  if (call.name === "run_shell") return "$ " + a.command + (a["may change"] ? "\nMay change: " + a["may change"] : "");
   if (call.name === "write_file") return oneLine(a.path) + "\n\n" + a.content;
   return Object.entries(a).map(([k, v]) => oneLine(k) + ": " + (k === "url" || k === "page" || k === "on" || k === "option" || k === "channel" || k === "name" ? oneLine(v) : v)).join("\n");
 }
@@ -292,11 +292,14 @@ async function loadSettings() {
   const saved = Object.entries(s.keys_saved).filter(([, v]) => v).map(([k]) => k);
   $("s-key-state").textContent = saved.length ? "Keys saved for: " + saved.join(", ") : "No keys saved.";
   $("s-workspace").textContent = "Workspace folder: " + s.workspace;
+  $("s-confined").checked = s.settings.commands_confined;
+  $("s-confined").disabled = !s.sandbox;
+  $("s-sandbox").textContent = s.sandbox ? "" : "This computer cannot hold commands to the workspace, so approved commands have your full rights.";
   $("model-label").textContent = s.settings.provider === "fake" ? "test mode" : s.settings.provider + " " + s.settings.model;
 }
 
 async function saveSettings() {
-  const body = { provider: $("s-provider").value, model: $("s-model").value.trim(), base_url: $("s-base").value.trim() };
+  const body = { commands_confined: $("s-confined").checked, provider: $("s-provider").value, model: $("s-model").value.trim(), base_url: $("s-base").value.trim() };
   if ($("s-key").value) body.api_key = $("s-key").value;
   try { await api("PUT", "/api/settings", body); await loadSettings(); }
   catch (e) { showError(e.message); }

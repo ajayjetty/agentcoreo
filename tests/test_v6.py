@@ -50,6 +50,11 @@ class ConfinedTest(unittest.TestCase):
         self.assertIn("Exit code 0", out)
         self.assertIn("42", out)
 
+    def test_other_programs_temp_folders_stay_closed(self):
+        self.assertTrue(self.outside.startswith(tempfile.gettempdir()))  # a subfolder of the system temp folder
+        self.assertNotIn("Exit code 0", self.run_cmd("echo x > '%s'" % self.target))
+        self.assertFalse(os.path.exists(self.target))
+
     def test_full_rights_when_the_user_says_so(self):
         self.assertIn("Exit code 0", self.run_cmd("echo x > '%s'" % self.target, confined=False))
         self.assertTrue(os.path.exists(self.target))
