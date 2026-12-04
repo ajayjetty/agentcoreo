@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 198 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 200 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -44,7 +44,8 @@ workspace folder must exist and may not hold the app or its data. Last full run,
 Red commits: V6 966dc96 (6 of 9 failed), V7 b495f3a (4 of 5 failed), after V7 7afacaa (7 of 7 failed).
 
 After V7, not tagged: a chat goes on after the app closed during a step, after "Fork from here" on an answer with steps, and
-after an empty answer; settings and chat titles keep their old values (`change_log`); a fault inside the app is told.
+after an empty answer; settings and chat titles keep their old values (`change_log`); a fault inside the app is told;
+a badly formed tool request from a model is refused before anyone is asked (`tests/test_tool_input.py`).
 Quality level 1: 18 of 19 checks pass (the last needs a type checker), see `quality/EVIDENCE.md`; open problems are in `KNOWN_ISSUES.md`.
 
 ## Proven, and how

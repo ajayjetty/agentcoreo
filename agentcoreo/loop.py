@@ -174,6 +174,8 @@ class Agent:
                         self.store.log_usage(conversation_id, provider.name, getattr(provider, "model", ""), ev, time.monotonic() - started)
                         emit("usage", self.chat_usage(conversation_id))
                     elif ev["type"] == "tool_call":
+                        if not isinstance(ev["arguments"], dict):
+                            raise ProviderError("The model sent a broken tool request. Send your message again.")
                         calls.append({"id": ev["id"], "name": ev["name"], "arguments": ev["arguments"]})
             except ProviderError as e:
                 text, last = "".join(text_parts), saved_messages[-1]["id"]
@@ -211,6 +213,11 @@ class Agent:
         if tool is None:
             return "There is no tool named %s." % call["name"]
         decision = "not_needed"
+        problem = tool.problem(call["arguments"])
+        if problem:
+            result = "Error: " + problem
+            self.store.log_tool_run(ctx.conversation_id, tool.name, call["arguments"], tool.kind, decision, False, result)
+            return result
         if tool.asks(call["arguments"], ctx):
             shown = call["arguments"]
             ctx.shown = None

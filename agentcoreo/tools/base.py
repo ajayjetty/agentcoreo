@@ -24,6 +24,9 @@ class ToolContext:
     delegate: Any = None  # runs a task in a helper chat and returns its answer
 
 
+TYPES = {"string": (str, "text"), "number": ((int, float), "a number"), "integer": (int, "a whole number")}
+
+
 @dataclass
 class Tool:
     name: str
@@ -37,6 +40,22 @@ class Tool:
 
     def asks(self, args: Dict[str, Any], ctx: ToolContext) -> bool:
         return self.kind == CHANGES or (self.asks_for is not None and self.asks_for(args, ctx))
+
+    def problem(self, args: Dict[str, Any]) -> Optional[str]:
+        """Why these arguments do not fit the declared fields, or None. An empty (null) field counts as left out."""
+        for name in self.parameters["required"]:
+            if args.get(name) is None:
+                return "%s is required." % name
+        for name, rule in self.parameters["properties"].items():
+            value = args.get(name)
+            if value is None:
+                continue
+            kind, words = TYPES[rule["type"]]
+            if not isinstance(value, kind) or isinstance(value, bool):
+                return "%s must be %s." % (name, words)
+            if "enum" in rule and value not in rule["enum"]:
+                return "%s must be one of: %s." % (name, ", ".join(rule["enum"]))
+        return None
 
     def spec(self) -> Dict[str, Any]:
         return {"name": self.name, "description": self.description, "parameters": self.parameters}
