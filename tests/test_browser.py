@@ -2,6 +2,7 @@ import http.server
 import os
 import threading
 import tempfile
+import time
 import unittest
 import urllib.parse
 from unittest import mock
@@ -47,6 +48,8 @@ class RealChromeTest(unittest.TestCase):
         class H(http.server.BaseHTTPRequestHandler):
             def do_GET(self):
                 test.hits.append(self.path)
+                if self.path == "/slow":
+                    time.sleep(12)
                 data = PAGE % test.script
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html")
@@ -131,6 +134,14 @@ class RealChromeTest(unittest.TestCase):
     def test_page_script_cannot_reach_the_numbers(self):
         self.script = b"Array.prototype.filter=()=>[];window.items=[];JSON.stringify=()=>'x'"
         self.assertIn("Send order", self.go()[0])
+
+    def test_a_page_read_before_it_finished_says_so(self):
+        self.assertNotIn("not finished loading", self.go()[0])
+        self.script = b"document.body.insertAdjacentHTML('beforeend', '<img src=/slow>')"
+        with mock.patch.object(chrome, "TIMEOUT_SECONDS", 6):
+            out = self.go()[0]
+        self.assertIn("Welcome", out)
+        self.assertIn("not finished loading", out)
 
     def test_alert_does_not_hang(self):
         self.script = b"setTimeout(()=>alert(1),50)"
