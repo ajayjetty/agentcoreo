@@ -29,13 +29,13 @@
     <section id="messages" aria-live="polite"></section>
     <div id="error" role="alert" hidden></div>
     <form id="composer">
-      <textarea id="input" rows="2" placeholder="Ask AgentCoreo. Enter sends, Shift+Enter adds a line."></textarea>
+      <textarea id="input" aria-label="Message" rows="2" placeholder="Ask AgentCoreo. Enter sends, Shift+Enter adds a line."></textarea>
       <button id="send" class="primary" type="submit">Send</button>
       <button id="stop" type="button" hidden>Stop</button>
     </form>
   </main>
 
-  <dialog id="settings">
+  <dialog id="settings" aria-label="Settings">
     <form id="settings-form" method="dialog">
       <h2>Settings</h2>
       <label>Model service
@@ -58,7 +58,7 @@
     </form>
   </dialog>
 
-  <dialog id="documents">
+  <dialog id="documents" aria-label="Documents">
     <h2>Documents</h2>
     <p class="muted">Text, Word, RTF and OpenDocument files AgentCoreo can search and read.</p>
     <label>Add files <input id="document-files" type="file" multiple></label>
@@ -68,7 +68,7 @@
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 
-  <dialog id="memory">
+  <dialog id="memory" aria-label="Memory">
     <h2>Memory</h2>
     <p class="muted">What AgentCoreo remembers.</p>
     <p id="memory-error" class="problem" role="alert" hidden></p>
@@ -76,7 +76,7 @@
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 
-  <dialog id="tasks">
+  <dialog id="tasks" aria-label="Saved tasks">
     <h2>Saved tasks</h2>
     <p class="muted">Requests you use often. A task runs only when you press Run.</p>
     <form id="task-form">
@@ -89,7 +89,7 @@
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 
-  <dialog id="skills">
+  <dialog id="skills" aria-label="Skills">
     <h2>Skills</h2>
     <p class="muted">Instructions AgentCoreo follows for a kind of work.</p>
     <form id="skill-form">
@@ -102,7 +102,7 @@
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 
-  <dialog id="channels">
+  <dialog id="channels" aria-label="Channels">
     <h2>Channels</h2>
     <p class="muted">Where AgentCoreo can send a message. Every message waits for your yes.</p>
     <form id="channel-form">
@@ -116,7 +116,7 @@
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 
-  <dialog id="goals">
+  <dialog id="goals" aria-label="Goals">
     <h2>Goals</h2>
     <p class="muted">A goal is done when its check command succeeds. The check asks you each time.</p>
     <form id="goal-form">
@@ -129,7 +129,7 @@
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 
-  <dialog id="brief">
+  <dialog id="brief" aria-label="Brief">
     <h2>Brief</h2>
     <p class="muted">Where things stand now.</p>
     <p id="brief-error" class="problem" role="alert" hidden></p>
@@ -137,7 +137,7 @@
     <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 
-  <dialog id="costs">
+  <dialog id="costs" aria-label="Costs">
     <h2>Costs</h2>
     <p class="muted">Tokens are counted for every answer. Dollars appear once you enter the prices you pay.</p>
     <form id="price-form">
