@@ -120,6 +120,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 
 | Item | What is needed |
 |---|---|
+| Reloading the page stops the running answer | A choice: today closing or reloading counts as no for anything waiting. Letting answers go on means they run with no window open |
 | More real-model runs | The key in the desk's terminal; about $0.55 a run of 11 cases |
 | PDF reading | Yes to download one package |
 | Publishing (quality check L6) | A license, a named maintainer, an address for security reports |
@@ -142,8 +143,8 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
   ```bash
   cd ~/Desktop/Claude\ Projects/AgentCoreo && "$HOME/Desktop/Claude Projects/OpenJetty-work/heavy-slots/run-heavy.sh" agentcoreo-tests nice -n 10 ./run-tests.sh
   ```
-- No GitHub Actions, ever (owner, 11-30): no workflow files, no triggers, never cite CI. Checks run on the laptop with
-  `./run-tests.sh`, one heavy job at a time, 3 cores, nice 19, 4 GB.
+- This repo has no GitHub Actions. Since 12-03 the owner allows them in 9 other repos, 2,000 minutes a month in all; adding any here
+  is the desk's call. Checks run on the laptop with `./run-tests.sh`, through the shared slot.
 - Repo stays private; only the owner decides on open source. Commit and push after every step.
 - No paid model call, install or download without the owner's yes; show the cost first.
 - Never copy row-bot code. No em dashes in anything a user sees. Never name a customer.
