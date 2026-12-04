@@ -51,7 +51,7 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | K5 | Pass | `CHANGELOG.md` names the version to go back to |
 | L1 | Pass | `quality/CLAIMS.md`, `tests/test_docs.py` |
 | L4 | Pass | `tests/test_docs.py` |
-| L5 | Partial | Links between files: `tests/test_docs.py`. Web addresses are not checked |
+| L5 | Partial | Links between files: `tests/test_docs.py`. Web addresses tried 12-04: the GitHub link needs access while the repo is private; the two others are service addresses, not pages, and their servers answer |
 | M1 | Partial | `tests/test_access.py`: every screen has named controls, AA contrast in light and dark, and fits a phone. First run 12-04 failed all three, fixed. axe itself is a download |
 | L6 | **Open** | No `LICENSE`, no named maintainer, no address for security reports: the owner's choices |
 
@@ -72,5 +72,5 @@ The rest, assessed 2026-12-04:
 | F6 | Not applicable | The model never writes database queries |
 | L2 | Pass | Every README claim, lists and features, has a row in `quality/CLAIMS.md`; what is not tested says so there |
 | L3 | Pass | `tests/test_quick_start.py` runs the README's start commands in an empty home folder |
-| N1, N2, N4 | Partial | `KNOWN_ISSUES.md` lists the open problems; failing checks are listed here, not there |
+| N1, N2, N4 | Pass | `KNOWN_ISSUES.md` lists open problems and every check that does not pass |
 | N3 | **Open** | The owner reads it before a release |

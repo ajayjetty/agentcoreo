@@ -11,3 +11,15 @@ How often each happens is unknown unless stated.
 - **Reloading the page stops the running answer.**
 - **Document search matches words, not meaning.**
 - **Not checked yet:** a real OpenAI-compatible or Ollama service, a real Slack or Telegram message, `pip install`, browser control on a public site.
+
+## Release checks that do not pass yet
+
+Details and evidence are in `quality/EVIDENCE.md`.
+
+- No type checker (B1). No gitleaks run on the history (H1) and no axe run on the screens (M1); other checks stand in for both.
+- Documents and skills have not met a real model yet; the browser and messages have not either (C6, D7).
+- One real-model task fails: the service declines the typed-link task because its stand-in page looks like data theft.
+- No license, no named maintainer, no address for security reports (L6).
+- No name check with the owner's word list (C5, H4), and no owner read of this file before a release (N3).
+- The GitHub link in the README opens only for people with access while the repo is private (L5).
+- No user has reported a fault yet, so the only ones tested for are those our own runs found (D3).
