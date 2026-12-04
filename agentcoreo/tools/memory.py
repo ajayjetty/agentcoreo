@@ -21,7 +21,8 @@ def _remember(args, ctx):
 def _recall(args, ctx):
     facts = ctx.store.recall(args.get("entity"), args.get("attribute"))
     if not facts:
-        return "No facts on file for that."
+        names = ["%s / %s" % (f["entity"], f["attribute"]) for f in ctx.store.recall()]
+        return "Nothing is on file under that name. On file: " + "; ".join(names) if names else "Nothing is on file."
     keep = ("id", "entity", "attribute", "value_text", "value_number", "unit", "basis")
     return json.dumps([{k: f[k] for k in keep if f[k] is not None} for f in facts], indent=1)
 

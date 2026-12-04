@@ -3,6 +3,7 @@
 Each version is a git tag.
 
 **After 7.1.0**
+- Looking up a fact under the wrong name shows which facts are on file.
 - `--log` prints one line of JSON per model call, step and problem.
 
 **7.1.0** (to go back: 7.0.0, with the copy of your data made before upgrading)
