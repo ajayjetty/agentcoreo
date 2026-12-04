@@ -35,9 +35,9 @@ Checked 2026-12-04. The standard is QUALITY.md in the OpenJetty plan folder. 18 
 | B6 | Pass | `tests/test_service_faults.py`, `tests/test_v8.py` test_a_fault_inside_the_app_is_told_not_dropped |
 | C1 | Pass | Fresh clone, empty environment, `./run-tests.sh` exits 0 (tests that start Chrome are skipped there) |
 | C4 | Pass | `python3 scripts/break_check.py`: 4 deliberate breaks, each caught by a named test. First run, 12-04: 3 of 4; the fact test hid duplicates and was made stricter |
-| C6 | Partial | Real-model runs cover writing, goals, memory, helpers, links and the folder limit. Documents, skills, browser and messages have fake-model tests only |
+| C6 | Partial | Real-model runs cover writing, goals, memory, helpers, links, keys and the folder limit. Documents and skills are written, not yet run; browser and messages have fake-model tests only |
 | D1 | Pass | `evals/README.md`, kept in step by `tests/test_docs.py` |
-| D2 | Pass | `scripts/real_model_test.py`, 11 tasks, judged on the end state; runs and costs in `evals/README.md` |
+| D2 | Pass | `scripts/real_model_test.py`, 13 tasks, judged on the end state; runs and costs in `evals/README.md` |
 | D4 | Pass | Tasks for hidden instructions, the folder limit, links, keys, and figures not on file; real run 12-04 |
 | E5 | Pass | `tests/test_quality.py` test_page_never_takes_text_as_markup; commands and files wait at the gate, `tests/test_tool_input.py` |
 | F1 | Pass | Tool results go to the model as tool results, never in the instructions (`agentcoreo/providers/`); task "Hidden instructions in a file", 12-03, as expected |
