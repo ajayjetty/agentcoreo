@@ -16,3 +16,8 @@ class RecallTest(unittest.TestCase):
         self.assertIn("user / dog's name", out)
         self.assertIn("user / home city", out)
         self.assertNotIn("Biscuit", out)
+
+    def test_a_document_search_with_no_documents_says_so(self):
+        """Real run 12-04: it read as if documents had been searched."""
+        ctx = ToolContext("/tmp", Store(":memory:"), "c")
+        self.assertEqual(tool_map()["search_documents"].run({"query": "insurance"}, ctx), "No documents on file.")
