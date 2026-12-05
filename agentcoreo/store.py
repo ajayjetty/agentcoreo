@@ -163,6 +163,10 @@ def fts_query(text: str) -> str:
     return " ".join('"%s"' % w.replace('"', '""') for w in text.split())
 
 
+def search_words(text: str) -> set:
+    return {w.casefold() for w in text.split() if any(c.isalnum() for c in w)}
+
+
 def _id() -> str:
     return uuid.uuid4().hex
 
@@ -405,16 +409,19 @@ class Store:
         return dict(row) if row else None
 
     def search_documents(self, text: str) -> List[Dict[str, Any]]:
-        query = fts_query(text)
-        if not query:
-            return []
+        """The passages with the most of the words, each with how many it has. The start of a word is enough."""
+        found: Dict[int, int] = {}
+        hits = []
         with self._lock:
-            rows = self._db.execute(
-                "SELECT d.id AS document_id, d.name, f.position, f.content FROM passages_fts f"
-                " JOIN documents d ON d.id = f.document_id WHERE passages_fts MATCH ? ORDER BY bm25(passages_fts)",
-                (query,),
-            ).fetchall()
-        return [dict(r) for r in rows]
+            for word in search_words(text):
+                for r in self._db.execute("SELECT rowid FROM passages_fts WHERE passages_fts MATCH ?", (fts_query(word) + "*",)):
+                    found[r["rowid"]] = found.get(r["rowid"], 0) + 1
+            most = max(found.values(), default=0)
+            for row in sorted(k for k, n in found.items() if n == most):
+                r = self._db.execute("SELECT d.id AS document_id, d.name, f.position, f.content FROM passages_fts f"
+                                     " JOIN documents d ON d.id = f.document_id WHERE f.rowid = ?", (row,)).fetchone()
+                hits.append(dict(r, words_found=most))
+        return hits
 
     # files replaced -------------------------------------------------------
     def keep_file(self, workspace: str, path: str, content: bytes, conversation_id: str) -> None:

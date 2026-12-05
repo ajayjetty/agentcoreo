@@ -1,6 +1,6 @@
 # AgentCoreo status
 
-Updated 2026-12-04 (V8). Everything is committed and pushed; there is one branch, `main`.
+Updated 2026-12-04 (V9). Everything is committed and pushed; there is one branch, `main`.
 
 ## What it is
 
@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 242 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 251 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -37,12 +37,13 @@ workspace folder must exist and may not hold the app or its data. Last full run,
 | v4.0.0 | Goals with a check command, helper agents, brief on demand, read aloud, phone layout |
 | v4.1.0 | First security review: 25 attacks fixed; Anthropic adapter ready for a real model |
 | v4.2.0 | Second security pass; browser control (open, read, click, type) behind the gate |
+| v9.0.0 | PDF files, with the reader built into macOS; PDF and Word files in the workspace; closest passages in document search |
 | v8.0.0 | Find text in workspace files; change part of a file; files AgentCoreo replaces are kept and put back on a click |
 | v7.0.0 | Settings switch (off by default) takes the network away from approved commands and goal checks on macOS; every command card says whether it may use the network |
 | v6.0.0 | On macOS approved commands (and goal checks) change only files in the workspace, by the built-in sandbox; on by default, switch in Settings; every command card says which |
 | v5.0.0 | Token use and user-priced cost with a warning that never stops; cut-off answers from every service; chat export and backup; list choices in the browser |
 
-Red commits: V6 966dc96 (6 of 9 failed), V7 b495f3a (4 of 5 failed), after V7 7afacaa (7 of 7 failed), V8 266d7a2 (8 of 8 failed).
+Red commits: V6 966dc96 (6 of 9 failed), V7 b495f3a (4 of 5 failed), after V7 7afacaa (7 of 7 failed), V8 266d7a2 (8 of 8 failed), V9 410c957 (6 of 9 failed).
 
 v7.1.0: a chat goes on after the app closed during a step, after "Fork from here" on an answer with steps, and
 after an empty answer; settings and chat titles keep their old values (`change_log`); a fault inside the app is told;
@@ -133,7 +134,6 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 |---|---|
 | Reloading the page stops the running answer | A choice: today closing or reloading counts as no for anything waiting. Letting answers go on means they run with no window open |
 | More real-model runs | The key in the desk's terminal; about $0.65 a run of 14 cases |
-| PDF reading | Yes to download one package |
 | Publishing (quality check L6) | A license, a named maintainer, an address for security reports |
 | Type checker (quality check B1) | Yes to download one package |
 | Confirm `pip install` | Yes to download the `wheel` package |

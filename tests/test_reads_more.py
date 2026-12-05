@@ -90,7 +90,7 @@ class ClosestPassageTest(unittest.TestCase):
         self.search = lambda q: tool_map()["search_documents"].run({"query": q}, ToolContext("/tmp", self.store, "c"))
 
     def test_all_words_first(self):
-        hits = json.loads(self.search("rent month"))
+        hits = json.loads(self.search("Rent ? month!"))
         self.assertEqual([h["content"] for h in hits], ["The rent is 2350 dollars a month."])
 
     def test_the_passage_with_most_of_the_words_when_none_has_all(self):

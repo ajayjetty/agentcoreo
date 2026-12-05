@@ -4,7 +4,7 @@ The first column is how the claim starts in the README. `tests/test_docs.py` fai
 
 | Claim | Proof |
 |---|---|
-| Read a file or list a folder | test_write_then_read_and_list, test_read_tool_runs_without_asking |
+| Read a file (text | test_read_file_reads_them_in_the_workspace, test_write_then_read_and_list, test_read_tool_runs_without_asking |
 | Write a file in the workspace | test_write_waits_for_yes, test_card_says_what_is_there |
 | Run a shell command in the workspace | test_shell_runs_in_workspace, test_card_says_what_the_command_may_change |
 | Search the web | test_parse_search (a saved page; the live site is not tested) |
@@ -34,7 +34,7 @@ The first column is how the claim starts in the README. `tests/test_docs.py` fai
 | **Channels** connects | test_skills_and_channels |
 | **Tasks** keeps requests | test_document_upload_forget_and_tasks |
 | Fetching a page refuses | test_private_addresses_refused, test_redirect_to_private_refused |
-| Word files need macOS | test_word_file |
+| PDF and Word files need macOS | test_word_file, test_every_page_is_read, test_files_with_no_text_say_so |
 | File tools refuse | test_paths_outside_workspace_refused, test_symlink_escape_refused |
 | Shell commands start | test_shell_runs_in_workspace (the 5 minute stop is not tested) |
 | **Stop** ends a reply | test_stop_skips_the_remaining_calls_but_keeps_history_valid, test_fork_copies_and_leaves_original |

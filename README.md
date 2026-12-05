@@ -49,14 +49,14 @@ Paid services bill you for every message.
 
 | Tool | Asks first? |
 |---|---|
-| Read a file or list a folder in the workspace | No |
+| Read a file (text, PDF, Word) or list a folder in the workspace | No |
 | Write a file in the workspace | Yes, says whether it replaces one |
 | Find text in the workspace's files | No |
 | Change part of a file in the workspace | Yes, shows the exact change |
 | Run a shell command in the workspace | Yes, shows the exact command |
 | Search the web (DuckDuckGo) | No |
 | Read a web page | Only for a link you did not type and no search returned |
-| Search or read documents you added (text, Word, RTF, OpenDocument, under **Documents**) | No |
+| Search or read documents you added (text, PDF, Word, RTF, OpenDocument, under **Documents**) | No |
 | Remember or look up facts, see them under **Memory** | Remembering asks once the chat holds text that is not yours |
 | Forget a fact | Yes |
 | Use a skill | No |
@@ -77,7 +77,7 @@ Paid services bill you for every message.
 - **Channels** connects a Slack webhook or a Telegram bot, for sending only.
 - **Tasks** keeps requests you use often; one runs only when you press Run.
 - Fetching a page refuses addresses on this computer or your private network.
-- Word files need macOS.
+- PDF and Word files need macOS. A scanned PDF has no text to read.
 - File tools refuse any path outside the workspace, including through symlinks.
 - Shell commands start in the workspace, and each one waits for your yes; Safety below says what it can reach. One is stopped after 5 minutes.
 - **Stop** ends a reply. **Fork from here** and **Edit and resend** make a copy; the original chat is kept.

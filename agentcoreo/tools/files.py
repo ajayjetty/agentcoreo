@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 
+from ..convert import NOT_TEXT, ConvertError, to_text
 from .base import CHANGES, READS, Tool, ToolContext, ToolError, inside_workspace, schema
 
 
@@ -16,6 +17,11 @@ def _read(args, ctx):
         raise ToolError("No such file: %s" % args.get("path"))
     with open(path, "rb") as f:
         data = f.read()
+    if path.lower().endswith(NOT_TEXT):
+        try:
+            return to_text(args["path"], data)
+        except ConvertError as e:
+            raise ToolError(str(e)) from None
     try:
         return data.decode("utf-8")
     except UnicodeDecodeError:
@@ -128,7 +134,7 @@ def _find(args, ctx):
 
 READ_FILE = Tool(
     name="read_file",
-    description="Read a text file, or list a folder, inside the workspace folder. Paths are relative to the workspace.",
+    description="Read a text, PDF or Word file, or list a folder, inside the workspace folder. Paths are relative to the workspace.",
     parameters=schema({"path": {"type": "string", "description": "Relative path. Use . for the workspace itself."}}, ["path"]),
     kind=READS,
     run=_read,

@@ -172,6 +172,9 @@ Every version keeps: one approval gate, 127.0.0.1 only, standard library only, n
   removed and added on the card; every file AgentCoreo replaces is kept first, and a click under Files puts it back. Files changed by
   approved commands are not kept: those run outside the file tools, and the README says so.
 
+- **V9, reads more (12-04):** PDF files, with the reader built into macOS, shut off from the network and from writing; PDF and
+  Word files in the workspace; document search gives the passages with the most of the words, and says when none has all.
+
 Not built, and why:
 
 | Item | Reason |
@@ -179,7 +182,7 @@ Not built, and why:
 | Scheduled tasks, timed or background brief, polling channels for incoming messages | Owner rule: no schedulers, ever |
 | Server mode | Contradicts the 127.0.0.1 rule |
 | Meaning-based search | Needs an embedding model download |
-| PDF reading, desktop shell | Need packages |
+| Desktop shell | Needs packages |
 | Subscription sign-in | Needs a real account; row-bot shows these flows break |
 | Dictation | Chrome sends the audio to an outside service |
 | Signing in, new tabs, frames and uploads in the browser tool | Passwords are never typed; the rest not attempted |

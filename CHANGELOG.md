@@ -2,7 +2,9 @@
 
 Each version is a git tag.
 
-**After 8.0.0**
+**9.0.0** (to go back: 8.0.0)
+- PDF files can be added as documents and read in the workspace, with the reader built into macOS.
+- Document search finds the closest passages when none has every word.
 - Stop works at once, also while the model service says nothing.
 
 **8.0.0** (to go back: 7.1.0)

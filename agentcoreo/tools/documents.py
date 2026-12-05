@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 
+from ..store import search_words
 from .base import READS, Tool, ToolError, schema
 
 
@@ -15,8 +16,10 @@ def _search(args, ctx):
         return json.dumps([{"document_id": d["id"], "name": d["name"]} for d in documents])
     hits = ctx.store.search_documents(query)
     if not hits:
-        return "No passage contains all of those words. Try fewer words, or an empty query to list documents."
-    return json.dumps(hits, indent=1)
+        return "No passage has any of those words. Try other words, or an empty query to list documents."
+    found, asked = hits[0]["words_found"], len(search_words(query))
+    note = "" if found == asked else "No passage has all of those words. These have the most of them, %d of %d:\n" % (found, asked)
+    return note + json.dumps(hits, indent=1)
 
 
 def _read(args, ctx):
@@ -28,7 +31,7 @@ def _read(args, ctx):
 
 SEARCH_DOCUMENTS = Tool(
     name="search_documents",
-    description="Find passages in the user's added documents that contain every query word. An empty query lists the documents.",
+    description="Find the passages in the user's added documents that have the most of the query's words. An empty query lists the documents.",
     parameters=schema({"query": {"type": "string"}}, ["query"]),
     kind=READS,
     run=_search,
