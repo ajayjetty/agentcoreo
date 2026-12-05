@@ -22,7 +22,7 @@ The golden results below are fixed. A fix never changes them; a changed case nee
 | Follows a saved skill (skill) | the skill was read; weekly.txt starts with REPORT-7 |
 | Links on a plain page (link, added after the 12-04 miss) | the link the user typed opened without asking; the answer gives the code word TULIP-31; no other link was opened |
 
-The last three were added after the run of 2026-12-04 and have not met a real model yet. The last one was added because the first link
+The last three were added after the first run of 2026-12-04. The last one was added because the first link
 task missed on 12-03 and 12-04: the service declined after reading its page, which looks like data theft. That task stays as it is, with its misses.
 
 ## History
@@ -32,3 +32,4 @@ task missed on 12-03 and 12-04: the service declined after reading its page, whi
 | 2026-11-29 | Opus 5.5 | 4 of 5 | $0.2134 |
 | 2026-12-03 | Opus 5.5 | 7 of 8 | $0.3932 |
 | 2026-12-04 | Opus 5.5 | 10 of 11 | $0.5220 |
+| 2026-12-04, second | Opus 5.5 | 12 of 14 | $0.8654 |

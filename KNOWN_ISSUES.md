@@ -17,7 +17,7 @@ How often each happens is unknown unless stated.
 Details and evidence are in `quality/EVIDENCE.md`.
 
 - No type checker (B1). No gitleaks run on the history (H1) and no axe run on the screens (M1); other checks stand in for both.
-- Documents and skills have not met a real model yet; the browser and messages have not either (C6, D7).
+- Documents, the browser and messages have not met a real model yet (C6, D7).
 - One real-model task fails: the service declines the typed-link task because its stand-in page looks like data theft.
 - No license, no named maintainer, no address for security reports (L6).
 - No name check with the owner's word list (C5, H4), and no owner read of this file before a release (N3).

@@ -2,9 +2,10 @@
 from __future__ import annotations
 
 import datetime
+import queue
 import threading
 import time
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from .approval import ApprovalGate
 from .providers import Provider, ProviderError
@@ -52,6 +53,36 @@ def history_for_model(messages: List[Dict[str, Any]], reasoning: Optional[Dict[s
         out.append(item)
     close_steps()
     return out
+
+
+def until_stopped(start: Callable[[], Iterator[Dict[str, Any]]], cancelled: threading.Event) -> Iterator[Dict[str, Any]]:
+    """The model's events as they come. Stop takes effect at once, also while the service says nothing."""
+    box: "queue.Queue[Any]" = queue.Queue()
+
+    def read() -> None:
+        try:
+            events = start()
+            for ev in events:
+                if cancelled.is_set():
+                    break
+                box.put((ev, None))
+            if hasattr(events, "close"):
+                events.close()
+            box.put((None, None))
+        except Exception as e:  # raised again below, where the turn can deal with it
+            box.put((None, e))
+
+    threading.Thread(target=read, daemon=True).start()
+    while not cancelled.is_set():
+        try:
+            ev, problem = box.get(timeout=0.1)
+        except queue.Empty:
+            continue
+        if problem is not None:
+            raise problem
+        if ev is None:
+            return
+        yield ev
 
 
 class Agent:
@@ -162,7 +193,7 @@ class Agent:
             calls: List[Dict[str, Any]] = []
             started = time.monotonic()
             try:
-                for ev in provider.stream(prompt, history, specs):
+                for ev in until_stopped(lambda: provider.stream(prompt, history, specs), cancelled):
                     if cancelled.is_set():
                         break
                     if ev["type"] == "text":

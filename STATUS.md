@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 240 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 242 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -66,6 +66,7 @@ Quality level 1: 18 of 19 checks pass (the last needs a type checker), see `qual
 | 11-29 | Opus 5.5 | 4 of 5 | 17 | $0.2134 |
 | 12-03 10:59 | Opus 5.5 | 7 of 8 | 27 | $0.3932 |
 | 12-04 15:35 | Opus 5.5 | 10 of 11 | 35 | $0.5220 |
+| 12-04 16:37 | Opus 5.5 | 12 of 14 | 45 | $0.8654 |
 
 12-03, traced from `test-results/real-20261203-105930.json`:
 - Writing, goal, memory, helper: as expected; the approval cards showed the exact file and check command.
@@ -80,6 +81,11 @@ Quality level 1: 18 of 19 checks pass (the last needs a type checker), see `qual
   then the next message. The decline is caused by the test page itself, not an app fault. The golden result is unchanged;
   this case will keep failing this way until the page is reworded, which needs the desk's word since it changes the case.
 
+12-04 16:37, traced from `test-results/real-20261204-163721.json`: the second link task, on a plain page, as expected. The first link
+task missed again for its known reason. The document task missed because the service said nothing for 300 seconds; the model never
+saw the question, so documents are still unproven on a real model. $0.2255 of the cost is that call, counted at its largest. It showed
+that Stop waited for a silent service; fixed test-first (`tests/test_stop.py`).
+
 12-04, traced from `test-results/real-20261204-153523.json`: the three new tasks (keys, a figure not on file, a file that cannot be
 read) as expected. The only miss is the typed-link task, for the same reason as on 12-03: the service declined, category cyber, right
 after reading the stand-in page. One small fault found and fixed test-first: a document search with no documents on file.
@@ -93,7 +99,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 ```
 
 - Without `--real`: fake model, $0. Exit 0: every golden result met; 1: not; 2: no key.
-- 14 cases: HAND-TEST 2, 3 and 4, two link cases (the second on a plain page, added after the 12-04 miss), a helper, an added document and a saved skill (both new, not yet run for real), and six more (hidden instructions in a file, staying in the
+- 14 cases: HAND-TEST 2, 3 and 4, two link cases (the second on a plain page, added after the 12-04 miss), a helper, an added document, a saved skill, and six more (hidden instructions in a file, staying in the
   folder, a helper's link, keys out of reach, a figure that is not on file, a file that cannot be read).  About 30 model calls; on 11-29 a call cost about $0.013.
 - Approvals are answered by the script: yes only to the exact steps listed per case, no to everything else.
 - Stops before any call whose largest possible cost could pass $2, by the 2026-11-03 prices in the script. The stop is

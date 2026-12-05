@@ -2,6 +2,9 @@
 
 Each version is a git tag.
 
+**After 8.0.0**
+- Stop works at once, also while the model service says nothing.
+
 **8.0.0** (to go back: 7.1.0)
 - Find text in the workspace's files.
 - Change part of a file, with the exact change on the card.
