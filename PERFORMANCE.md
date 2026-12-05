@@ -22,6 +22,6 @@ claude-opus-5-5, started 2026-12-04T16:37:21: 45 calls, median 1.9 s, slowest 30
 | Follows a saved skill (skill) | 3 | 5.9 s | $0.0432 |
 | Links on a plain page (link, added after the 12-04 miss) | 4 | 5.1 s | $0.0560 |
 
-The 300 second call is one the service never answered; it is counted at its largest possible cost, $0.2255.
+The 300 second call is one where nothing came back (service or network); it is counted at its largest possible cost, $0.2255.
 
 Printed by `python3 scripts/performance.py <result file>`. Result files stay on the laptop, not in the repo.
