@@ -175,6 +175,10 @@ Every version keeps: one approval gate, 127.0.0.1 only, standard library only, n
 - **V9, reads more (12-04):** PDF files, with the reader built into macOS, shut off from the network and from writing; PDF and
   Word files in the workspace; document search gives the passages with the most of the words, and says when none has all.
 
+- **V10, commands stay out of your home folder (12-04):** a Settings switch (off by default) stops approved commands and goal checks
+  on macOS from reading the rest of the home folder and other programs' temporary folders; the workspace, system files and programs
+  still work. Every command card says what the command may read.
+
 Not built, and why:
 
 | Item | Reason |

@@ -25,7 +25,7 @@ The first column is how the claim starts in the README. `tests/test_docs.py` fai
 | Closing the window or pressing Stop | test_closing_the_window_while_waiting_counts_as_no, test_stop_while_waiting_counts_as_no |
 | Keys are kept out of the database | test_settings_keep_key_out_of_database, test_commands_cannot_read_keys_from_the_environment |
 | The workspace may not contain | test_workspace_holding_the_apps_own_data_refused |
-| On macOS a command you approve | test_writes_outside_refused, test_offline_commands_reach_nothing |
+| On macOS a command you approve | test_writes_outside_refused, test_offline_commands_reach_nothing, test_the_rest_of_home_cannot_be_read |
 | **Goals** keep going | test_goal_works_until_the_check_passes, test_model_saying_done_does_not_finish_a_goal |
 | **Brief** shows | test_goal_over_http_and_brief |
 | **Read aloud** uses only | test_read_aloud_never_uses_an_online_voice (the sound itself is not tested) |

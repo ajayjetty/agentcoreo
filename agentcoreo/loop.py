@@ -12,7 +12,7 @@ from .providers import Provider, ProviderError
 from .providers.base import NoAnswer
 from .store import Store
 from .tools import CHANGES, Tool, ToolContext, ToolError
-from .tools.shell import may_change, network_line, run_command
+from .tools.shell import card, run_command
 
 Emit = Callable[[str, Dict[str, Any]], None]
 
@@ -131,7 +131,7 @@ class Agent:
                     emit("goal", {"status": "waiting"})
                 break
             arguments = {"command": goal["check_command"]}
-            if not self.gate.ask(cid, "run_shell", dict(arguments, **{"may change": may_change(self.store), "may use the network": network_line(self.store)}), lambda a: emit("approval", a), cancelled):
+            if not self.gate.ask(cid, "run_shell", dict(arguments, **card(self.store)), lambda a: emit("approval", a), cancelled):
                 self.store.log_tool_run(cid, "run_shell", arguments, CHANGES, "denied", False, "The goal check did not run.")
                 emit("goal", {"status": "waiting"})
                 break

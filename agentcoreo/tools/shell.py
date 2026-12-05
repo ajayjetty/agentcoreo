@@ -14,6 +14,7 @@ TIMEOUT_SECONDS = 300  # a stuck command is stopped; output is never shortened
 
 
 CONFINED_TEXT, FULL_TEXT = "only files in the workspace", "anything you can change"
+ANY_READ, PRIVATE_READ = "any file you can read", "only the workspace and system files, not the rest of your home folder"
 
 
 def sandbox_available():
@@ -28,6 +29,24 @@ def confined(store):
 def offline(store):
     """Off unless the user switched it on in Settings."""
     return store is not None and store.get_settings().get("commands_offline", "0") == "1"
+
+
+def private(store):
+    """Off unless the user switched it on in Settings."""
+    return store is not None and store.get_settings().get("commands_private", "0") == "1"
+
+
+def home_folder():
+    return os.path.realpath(os.path.expanduser("~"))
+
+
+def read_line(store):
+    return PRIVATE_READ if private(store) and sandbox_available() else ANY_READ
+
+
+def card(store):
+    """What every command card says, from the app's own settings, never from the model."""
+    return {"may change": may_change(store), "may use the network": network_line(store), "may read": read_line(store)}
 
 
 def network_line(store):
@@ -56,32 +75,37 @@ def _regex(text):
     return "".join(c if c.isalnum() or c in "/_-" else "\\" + c for c in text)
 
 
-def profile(workspace, scratch, keep_in=True, no_network=False):
+def profile(workspace, scratch, keep_in=True, no_network=False, no_home=False):
     """Everything is allowed except changing files outside the workspace, the command's own temporary folder, and new
-    files directly in the system temporary folder (never inside its subfolders, which belong to other programs)."""
+    files directly in the system temporary folder (never inside its subfolders, which belong to other programs).
+    With no_home, the rest of the home folder and other programs' temporary files cannot be read either."""
     rules = "(version 1)(allow default)"
+    own = " ".join("(subpath %s)" % _quoted(os.path.realpath(p)) for p in (workspace, scratch))
+    temp = system_temp()
+    own += ' (regex #"^%s/[^/]+$")' % _regex(temp) if temp else ""  # files directly in it, as mktemp makes them
     if no_network:
         rules += "(deny network-outbound (remote ip))"
+    if no_home:
+        rules += "(deny file-read-data (subpath %s))" % _quoted(home_folder())
+        if temp:
+            rules += '(deny file-read-data (regex #"^%s/"))' % _regex(temp)
+        rules += "(allow file-read-data %s)" % own  # a later rule wins
     if not keep_in:
         return rules
-    places = " ".join("(subpath %s)" % _quoted(os.path.realpath(p)) for p in (workspace, scratch))
-    temp = system_temp()
-    if temp:
-        places += ' (regex #"^%s/[^/]+$")' % _regex(temp)
     return (rules + "(deny file-write*)"
-            "(allow file-write* %s (literal \"/dev/null\") (literal \"/dev/tty\") (regex #\"^/dev/fd/\"))" % places)
+            "(allow file-write* %s (literal \"/dev/null\") (literal \"/dev/tty\") (regex #\"^/dev/fd/\"))" % own)
 
 
 def run_command(command, workspace, store=None):
     """Returns the exit code and the full report."""
     env, scratch = without_keys(), None
     argv = command
-    keep_in, no_network = confined(store), offline(store)
+    keep_in, no_network, no_home = confined(store), offline(store), private(store)
     try:
-        if (keep_in or no_network) and sandbox_available():
+        if (keep_in or no_network or no_home) and sandbox_available():
             scratch = tempfile.mkdtemp(prefix="agentcoreo-cmd-")
             env.update(TMPDIR=scratch, TMP=scratch, TEMP=scratch)
-            argv = ["sandbox-exec", "-p", profile(workspace, scratch, keep_in, no_network), "/bin/sh", "-c", command]
+            argv = ["sandbox-exec", "-p", profile(workspace, scratch, keep_in, no_network, no_home), "/bin/sh", "-c", command]
         done = subprocess.run(argv, shell=scratch is None, cwd=workspace, env=env, capture_output=True, text=True,
                               timeout=TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
@@ -111,5 +135,5 @@ RUN_SHELL = Tool(
     kind=CHANGES,
     run=_run,
     source=lambda args, ctx: "command " + args["command"],
-    facts=lambda args, ctx: {"may change": may_change(ctx.store), "may use the network": network_line(ctx.store)},
+    facts=lambda args, ctx: card(ctx.store),
 )

@@ -2,7 +2,8 @@
 
 Each version is a git tag.
 
-**After 9.0.0**
+**10.0.0** (to go back: 9.0.0)
+- A Settings switch keeps approved commands out of the rest of your home folder; every command card says what it may read.
 - When nothing at all comes back from the model service, AgentCoreo tries once more and says so in the chat.
 - Anthropic's prompt caching is used, so what every step sends again costs less. Costs has the two cache prices.
 

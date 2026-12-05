@@ -184,7 +184,8 @@ function renderProblem(p) {
 function describeArgs(call) {
   const a = call.arguments || {};
   if (call.name === "run_shell") return "$ " + a.command + (a["may change"] ? "\nMay change: " + a["may change"] : "") +
-    (a["may use the network"] ? "\nMay use the network: " + a["may use the network"] : "");
+    (a["may use the network"] ? "\nMay use the network: " + a["may use the network"] : "") +
+    (a["may read"] ? "\nMay read: " + a["may read"] : "");
   if (call.name === "write_file") return oneLine(a.path) + (a.replaces ? "\nReplaces: " + a.replaces : "") + "\n\n" + a.content;
   if (call.name === "edit_file") return oneLine(a.path) + "\n\nRemove:\n" + a.old + "\n\nPut in its place:\n" + a.new;
   return Object.entries(a).map(([k, v]) => oneLine(k) + ": " + (k === "url" || k === "page" || k === "on" || k === "option" || k === "channel" || k === "name" ? oneLine(v) : v)).join("\n");
@@ -303,12 +304,14 @@ async function loadSettings() {
   $("s-confined").disabled = !s.sandbox;
   $("s-offline").checked = s.settings.commands_offline;
   $("s-offline").disabled = !s.sandbox;
+  $("s-private").checked = s.settings.commands_private;
+  $("s-private").disabled = !s.sandbox;
   $("s-sandbox").textContent = s.sandbox ? "" : "This computer cannot limit commands, so approved commands have your full rights and the network.";
   $("model-label").textContent = s.settings.provider === "fake" ? "test mode" : s.settings.provider + " " + s.settings.model;
 }
 
 async function saveSettings() {
-  const body = { commands_confined: $("s-confined").checked, commands_offline: $("s-offline").checked, provider: $("s-provider").value, model: $("s-model").value.trim(), base_url: $("s-base").value.trim() };
+  const body = { commands_confined: $("s-confined").checked, commands_offline: $("s-offline").checked, commands_private: $("s-private").checked, provider: $("s-provider").value, model: $("s-model").value.trim(), base_url: $("s-base").value.trim() };
   if ($("s-key").value) body.api_key = $("s-key").value;
   try { await api("PUT", "/api/settings", body); await loadSettings(); }
   catch (e) { showError(e.message); }

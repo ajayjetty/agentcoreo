@@ -7,7 +7,7 @@ GOOD = {
     "create_conversation": {"title": "x"}, "rename_conversation": {"title": "x"}, "send_message": {"text": "x"},
     "fork": {"message_id": "x", "include_message": True}, "answer_approval": {"approved": True},
     "put_settings": {"provider": "fake", "model": "x", "base_url": "https://x.example", "api_key": "x",
-                     "commands_confined": True, "commands_offline": True},
+                     "commands_confined": True, "commands_offline": True, "commands_private": True},
     "add_document": {"name": "x", "content": "x"}, "add_task": {"title": "x", "prompt": "x"},
     "save_skill": {"name": "x", "instructions": "x"}, "put_channel": {"channel": "telegram", "secret": "1:a", "chat_id": "7"},
     "add_goal": {"title": "x", "check_command": "true"},
