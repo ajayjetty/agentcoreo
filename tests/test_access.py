@@ -13,7 +13,7 @@ from agentcoreo.tools.render import find_chrome
 from .rest import RestCase
 
 CONTROLS = {"button", "link", "textbox", "searchbox", "combobox", "checkbox", "spinbutton", "dialog", "DisclosureTriangle"}
-PANELS = ["", "brief", "goals", "documents", "tasks", "skills", "channels", "costs", "memory", "settings"]
+PANELS = ["", "files", "brief", "goals", "documents", "tasks", "skills", "channels", "costs", "memory", "settings"]
 # Text against the colour behind it. 4.5 to 1 is the WCAG AA line; 3 to 1 for large text.
 CONTRAST = """(() => {
   const rgb = (c) => c.match(/[\\d.]+/g).map(Number);
@@ -58,6 +58,7 @@ class AccessTest(RestCase):
         s.save_skill("Report", "Short")
         s.add_goal("Make report", "true")
         s.set_price("m", 1, 1)
+        s.keep_file(self.app.workspace, "plan.txt", b"old", self.cid)
         s.log_usage(self.cid, "p", "m", {"input_tokens": 5})
         stop = threading.Event()
         self.addCleanup(stop.set)

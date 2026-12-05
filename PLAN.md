@@ -168,6 +168,10 @@ Every version keeps: one approval gate, 127.0.0.1 only, standard library only, n
   checks on macOS, so a command cannot send what it reads anywhere. Off by default, so nothing changes until the user
   turns it on; every command card says whether the command may use the network.
 
+- **V8, careful with your files (12-04):** find text in the workspace's files; change part of a file, with the exact text
+  removed and added on the card; every file AgentCoreo replaces is kept first, and a click under Files puts it back. Files changed by
+  approved commands are not kept: those run outside the file tools, and the README says so.
+
 Not built, and why:
 
 | Item | Reason |

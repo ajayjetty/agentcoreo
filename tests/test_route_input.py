@@ -13,7 +13,7 @@ GOOD = {
     "add_goal": {"title": "x", "check_command": "true"},
     "put_price": {"model": "x", "input": 1, "output": 1, "cache_write": 1, "cache_read": 1}, "put_warning": {"usd": 1},
 }
-NO_BODY = {"stop", "forget_fact", "close_task", "close_skill", "close_goal"}
+NO_BODY = {"stop", "put_back", "forget_fact", "close_task", "close_skill", "close_goal"}
 
 
 class RouteInputTest(RestCase):

@@ -35,7 +35,7 @@ class SourcesTest(unittest.TestCase):
         self.assertEqual([m["source"] for m in store.messages(copy) if m["role"] == "tool"], want)
 
     def test_every_reading_tool_says_what_it_looked_at(self):
-        silent = {"write_file", "remember", "forget", "save_skill", "send_message", "browser_click", "browser_type", "browser_choose"}
+        silent = {"write_file", "edit_file", "remember", "forget", "save_skill", "send_message", "browser_click", "browser_type", "browser_choose"}
         self.assertEqual({n for n, t in tool_map().items() if t.source is None}, silent)
 
     def test_older_chats_open(self):
