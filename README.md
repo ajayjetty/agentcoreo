@@ -110,7 +110,17 @@ again with the same name replaces the old value, and the old row is kept, marked
 ./run-tests.sh
 ```
 
-The tests use a fake model, so they make no paid calls and need no network.
+The tests use a fake model, so they make no paid calls and need no network. On 2026-12-05, 272 Python tests and 4 page tests
+pass. Set `AGENTCOREO_CHROME_TEST=1` to include the 19 tests that start Chrome. Results with a real model: [METRICS.md](METRICS.md).
+
+## What it does not do
+
+- It does not run on its own: nothing is scheduled, and nothing happens until you send a message.
+- It does not listen on your network or the internet, only on this computer.
+- It does not keep a copy of files changed by commands you approve, only of files it writes itself.
+- It does not sign in to sites or type passwords in its browser.
+- It does not search documents by meaning, only by words.
+- More is listed in [KNOWN_ISSUES.md](KNOWN_ISSUES.md). Status and what is next: [STATUS.md](STATUS.md). Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Layout
 

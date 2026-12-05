@@ -2,6 +2,13 @@
 
 Updated 2026-12-05 (V13). Everything is committed and pushed; there is one branch, `main`.
 
+## Where it stands
+
+- **Built:** version 13.0.0, everything pushed to the private repo.
+- **Real-model test:** 12 of 14 tasks as expected on 2026-12-04 ([METRICS.md](METRICS.md)).
+- **Hand test:** not done yet by the owner ([HAND-TEST.md](HAND-TEST.md), 6 cases).
+- **Next:** in the Next section below. **Only the owner decides:** in the Needs the owner table.
+
 ## What it is
 
 A local AI assistant that runs on the user's own computer and asks before it changes anything. Python 3.9+ standard
@@ -25,7 +32,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 272 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-05: 272 Python and 4 page tests pass.
 
 ## Done (tags)
 
