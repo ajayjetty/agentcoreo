@@ -2,6 +2,10 @@
 
 Each version is a git tag.
 
+**12.0.0** (to go back: 11.0.0)
+- Rename a chat from the window.
+- Add a fact or correct one in Memory; the old value is kept.
+
 **11.0.0** (to go back: 10.0.0)
 - Chats and documents can be closed and reopened under Closed. Nothing is deleted.
 

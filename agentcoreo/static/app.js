@@ -97,6 +97,7 @@ async function openConversation(id) {
   $("chat-title").textContent = conv.title;
   $("export-chat").hidden = false;
   $("close-chat").hidden = false;
+  $("open-rename").hidden = false;
   showUsage((await getJson("/api/usage")).chats[id]);
   const box = $("messages");
   box.replaceChildren();
@@ -341,11 +342,21 @@ function newChat() {
   $("chat-title").textContent = "New chat";
   $("export-chat").hidden = true;
   $("close-chat").hidden = true;
+  $("open-rename").hidden = true;
   showUsage(null);
   loadConversations();
   $("input").focus();
 }
 $("new-chat").onclick = newChat;
+$("open-rename").onclick = () => { $("rename-title").value = $("chat-title").textContent; $("rename").showModal(); };
+$("rename-form").addEventListener("submit", async (e) => {
+  if (!e.submitter || e.submitter.value !== "save") return;
+  try {
+    await api("PATCH", "/api/conversations/" + state.current, { title: $("rename-title").value });
+    $("chat-title").textContent = $("rename-title").value.trim();
+    await loadConversations();
+  } catch (err) { showError(err.message); }
+});
 $("close-chat").onclick = async () => {
   try { await api("POST", "/api/conversations/" + state.current + "/close", {}); newChat(); } catch (e) { showError(e.message); }
 };

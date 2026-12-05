@@ -73,6 +73,7 @@ ROUTES = [
     ("POST", r"/api/documents/([0-9a-f]+)/close", "close_document"),
     ("POST", r"/api/documents/([0-9a-f]+)/reopen", "reopen_document"),
     ("GET", r"/api/facts/history", "fact_history"),
+    ("POST", r"/api/facts", "add_fact"),
     ("POST", r"/api/facts/([0-9a-f]+)/forget", "forget_fact"),
     ("GET", r"/api/files", "list_files"),
     ("POST", r"/api/files/([0-9a-f]+)/put-back", "put_back"),
@@ -398,6 +399,22 @@ def make_handler(app: App):
             if not isinstance(name, str) or not name.strip() or not isinstance(content, str) or not content.strip():
                 raise HttpError(400, "A document needs a name and some text.")
             self._json(201, app.store.add_document(name.strip(), content))
+
+        def h_add_fact(self):
+            """A fact the person types or corrects. The one it replaces is kept, marked replaced."""
+            body = self._body()
+            texts = {k: body.get(k) for k in ("entity", "attribute", "value_text", "unit", "basis")}
+            if any(v is not None and not isinstance(v, str) for v in texts.values()):
+                raise HttpError(400, "Names, text, unit and basis must be text.")
+            texts = {k: (v.strip() or None) if v is not None else None for k, v in texts.items()}
+            number = body.get("value_number")
+            if number is not None and not (isinstance(number, (int, float)) and not isinstance(number, bool) and abs(number) <= sys.float_info.max):
+                raise HttpError(400, "The number must be a number.")
+            if not texts["entity"] or not texts["attribute"]:
+                raise HttpError(400, "Say who or what the fact is about, and what it is.")
+            if texts["value_text"] is None and number is None:
+                raise HttpError(400, "Give a value: text, a number, or both.")
+            self._json(201, app.store.remember(texts["entity"], texts["attribute"], texts["value_text"], number, texts["unit"], None, texts["basis"]))
 
         def h_fact_history(self):
             self._json(200, app.store.fact_history())

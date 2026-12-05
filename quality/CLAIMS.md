@@ -43,3 +43,4 @@ The first column is how the claim starts in the README. `tests/test_docs.py` fai
 | Change part of a file | test_changes_only_that_text_after_a_yes, test_unclear_edits_are_refused_before_asking |
 | **Files** keeps every file | test_put_back_and_put_back_again, test_put_back_stays_inside_the_workspace |
 | **Close chat** and **Close** | test_a_chat, test_a_document |
+| **Rename** names the open chat | test_a_renamed_chat_keeps_the_old_title, test_the_window_has_both, test_add_then_correct_keeps_the_old_value |

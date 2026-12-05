@@ -27,7 +27,7 @@
     </div>
   </aside>
   <main>
-    <header id="chat-head"><h1 id="chat-title">AgentCoreo</h1><span id="model-label"></span><span id="chat-usage" class="muted"></span><button id="export-chat" class="link" type="button" hidden>Save chat</button><button id="close-chat" class="link" type="button" hidden>Close chat</button></header>
+    <header id="chat-head"><h1 id="chat-title">AgentCoreo</h1><span id="model-label"></span><span id="chat-usage" class="muted"></span><button id="export-chat" class="link" type="button" hidden>Save chat</button><button id="open-rename" class="link" type="button" hidden>Rename</button><button id="close-chat" class="link" type="button" hidden>Close chat</button></header>
     <section id="messages" aria-live="polite"></section>
     <div id="error" role="alert" hidden></div>
     <form id="composer">
@@ -61,6 +61,14 @@
     </form>
   </dialog>
 
+  <dialog id="rename" aria-label="Rename chat">
+    <form id="rename-form" method="dialog">
+      <h2>Rename chat</h2>
+      <label>Name <input id="rename-title" required></label>
+      <div class="row"><button value="cancel" formnovalidate>Close</button><button class="primary" value="save">Save</button></div>
+    </form>
+  </dialog>
+
   <dialog id="closed" aria-label="Closed">
     <h2>Closed</h2>
     <p class="muted">Chats and documents you closed. Nothing in them is deleted; reopen one to use it again.</p>
@@ -89,7 +97,16 @@
 
   <dialog id="memory" aria-label="Memory">
     <h2>Memory</h2>
-    <p class="muted">What AgentCoreo remembers.</p>
+    <p class="muted">What AgentCoreo remembers. Add a fact, or correct one: the old value is kept under Earlier.</p>
+    <form id="fact-form">
+      <label>About (for example user) <input id="fact-entity" required></label>
+      <label>What (for example rent) <input id="fact-attribute" required></label>
+      <label>Text <input id="fact-text"></label>
+      <label>Number <input id="fact-number" type="number" step="any"></label>
+      <label>Unit (for example USD) <input id="fact-unit"></label>
+      <label>Per (for example month) <input id="fact-basis"></label>
+      <div class="row"><button class="primary">Save fact</button></div>
+    </form>
     <p id="memory-error" class="problem" role="alert" hidden></p>
     <div id="memory-list"></div>
     <form method="dialog" class="row"><button>Close</button></form>

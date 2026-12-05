@@ -117,6 +117,11 @@ export function setupPanels({ api, getJson, showError, runInNewChat, openChat, r
     fill(box, now, "Nothing saved yet.", (f) => {
       const p = el("p", "entry");
       p.append(el("span", "", f.entity + ", " + f.attribute + ": " + value(f)),
+        button("Correct", () => {
+          for (const [id, v] of [["entity", f.entity], ["attribute", f.attribute], ["text", f.value_text], ["number", f.value_number], ["unit", f.unit], ["basis", f.basis]])
+            $("fact-" + id).value = v === null ? "" : v;
+          $("fact-text").focus();
+        }),
         button("Forget", () => act(() => api("POST", "/api/facts/" + f.id + "/forget", {}))));
       return p;
     });
@@ -126,6 +131,16 @@ export function setupPanels({ api, getJson, showError, runInNewChat, openChat, r
       for (const f of past) d.append(el("p", "", f.entity + ", " + f.attribute + ": " + value(f) + (f.closed_at ? " (forgotten)" : " (replaced)")));
       box.append(d);
     }
+  });
+
+  $("fact-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = (id) => $(id).value.trim() || null;
+    memory.act(async () => {
+      await api("POST", "/api/facts", { entity: text("fact-entity"), attribute: text("fact-attribute"), value_text: text("fact-text"),
+        value_number: $("fact-number").value === "" ? null : Number($("fact-number").value), unit: text("fact-unit"), basis: text("fact-basis") });
+      $("fact-form").reset();
+    });
   });
 
   const tasks = panel("tasks", async (box, act) => {

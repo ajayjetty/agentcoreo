@@ -182,6 +182,8 @@ Every version keeps: one approval gate, 127.0.0.1 only, standard library only, n
 - **V11, tidy up (12-05):** close a chat or a document and reopen it under Closed. Nothing is deleted; a closed one is left out of
   the list, searches and the model's tools until it is reopened.
 
+- **V12, you are in charge (12-05):** rename a chat from the window; add a fact or correct one in Memory, the old value kept.
+
 Not built, and why:
 
 | Item | Reason |
