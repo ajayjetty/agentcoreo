@@ -27,21 +27,21 @@ file until the next version is approved; the product lane's files (STATUS.md, CH
 | Date | Failed task | Cause on file |
 |---|---|---|
 | 12-04 16:37 | Typed link | Service declined, category cyber, after reading the stand-in page (same on every run since 11-29) |
-| 12-04 16:37 | Added document | No answer in 300 seconds; documents still unproven on a real model (retry added in V10 since) |
+| 12-04 16:37 | Added document | No answer in 300 seconds; documents still unproven on a real model (one automatic retry added after V9, da81eae) |
 
 ## Proposed V14 (the next version; V13 is already taken)
 
 Free to build and test on the fake model; none needs a download or a paid run to build.
 
-1. **Real-model document task proven:** make the document case pass on a fake model with the V10 retry, then hand the paid
+1. **Real-model document task proven:** make the document case pass on a fake model with the retry added after V9 (da81eae), then hand the paid
    rerun to the controller (about $0.65 for 14 cases, per STATUS.md).
 2. **Prompt caching measured:** record cache read and write tokens per call in the run file and METRICS.md, so the next paid
    run shows the saving instead of claiming it.
 3. **Goal runs show their round count:** each round already waits for a yes; show "round N" on the card (no limit added; a limit needs the owner).
 4. **Declined message kept out of what the model rereads, by the user's click:** a "leave this out" control on a declined
    message, the message kept and marked, never deleted.
-5. **Closed chats and documents searchable:** chat search and document search include the Closed list, marked as closed.
-6. **Memory fact history view:** every old value of a fact with its date, from the V12 kept values, read only.
+5. **Closed chats and documents searchable on request:** search leaves them out as in V11; a choice to include them shows them marked as closed.
+6. **Dates on old fact values:** the existing Earlier list in Memory shows when each old value was saved and replaced, read only.
 
 Not proposed (needs the owner, listed in STATUS.md "Needs the owner"): fallback model, embedding search, type checker,
 desktop window, schedulers, server mode, real Slack or Telegram send, rewording the typed-link test page.
