@@ -96,7 +96,9 @@ class AnthropicProvider(Provider):
         body = {
             "model": self.model,
             "max_tokens": self.max_tokens,
-            "system": system,
+            # Marked so the service keeps what every step sends again: the instructions and tools, then the chat so far.
+            "system": [{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
+            "cache_control": {"type": "ephemeral"},
             "stream": True,
             "messages": to_anthropic(messages),
             "tools": [{"name": t["name"], "description": t["description"], "input_schema": t["parameters"]} for t in tools],

@@ -2,6 +2,9 @@
 
 Each version is a git tag.
 
+**After 9.0.0**
+- Anthropic's prompt caching is used, so what every step sends again costs less. Costs has the two cache prices.
+
 **9.0.0** (to go back: 8.0.0)
 - PDF files can be added as documents and read in the workspace, with the reader built into macOS.
 - Document search finds the closest passages when none has every word.

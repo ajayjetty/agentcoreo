@@ -197,7 +197,9 @@ export function setupPanels({ api, getJson, showError, runInNewChat, openChat })
   $("price-form").addEventListener("submit", (e) => {
     e.preventDefault();
     costs.act(async () => {
-      await api("PUT", "/api/prices", { model: $("price-model").value, input: Number($("price-in").value), output: Number($("price-out").value) });
+      const extra = (field) => (field.value === "" ? null : Number(field.value));
+      await api("PUT", "/api/prices", { model: $("price-model").value, input: Number($("price-in").value), output: Number($("price-out").value),
+        cache_write: extra($("price-cache-write")), cache_read: extra($("price-cache-read")) });
       $("price-form").reset();
     });
   });

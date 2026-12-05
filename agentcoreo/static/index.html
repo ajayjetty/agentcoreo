@@ -153,6 +153,8 @@
       <label>Model name <input id="price-model" required></label>
       <label>Dollars per million input tokens <input id="price-in" type="number" min="0" step="any" required></label>
       <label>Dollars per million output tokens <input id="price-out" type="number" min="0" step="any" required></label>
+      <label>Dollars per million tokens kept by the service (cache write; empty: same as input) <input id="price-cache-write" type="number" min="0" step="any"></label>
+      <label>Dollars per million kept tokens used again (cache read; empty: same as input) <input id="price-cache-read" type="number" min="0" step="any"></label>
       <div class="row"><button class="primary">Save price</button></div>
     </form>
     <form id="warn-form">
