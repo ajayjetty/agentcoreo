@@ -28,6 +28,10 @@ class ProviderError(Exception):
         self.category, self.explanation = category, explanation
 
 
+class NoAnswer(ProviderError):
+    """The request was sent and nothing at all came back."""
+
+
 class Provider:
     name = "base"
 
@@ -94,7 +98,7 @@ def post_lines(url: str, body: Dict[str, Any], headers: Dict[str, str], timeout:
     except urllib.error.URLError as e:
         raise ProviderError("Could not reach %s: %s" % (url, e.reason)) from None
     except (OSError, http.client.HTTPException):
-        raise ProviderError("The model service did not answer. Send your message again.") from None
+        raise NoAnswer("The model service did not answer. Send your message again.") from None
     with resp:
         while True:
             try:

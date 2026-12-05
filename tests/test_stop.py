@@ -34,6 +34,8 @@ class StopTest(unittest.TestCase):
         turn = threading.Thread(target=agent.run_turn, args=(provider, conv, "hi", lambda k, d: seen.append(k), cancelled), daemon=True)
         turn.start()
         self.assertTrue(provider.asked.wait(5))
+        while provider.first and "text" not in seen and turn.is_alive():
+            time.sleep(0.01)  # what was said has reached the chat before Stop is pressed
         started = time.monotonic()
         cancelled.set()
         turn.join(3)

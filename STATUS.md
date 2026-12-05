@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 253 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 256 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -84,7 +84,7 @@ Quality level 1: 18 of 19 checks pass (the last needs a type checker), see `qual
 
 12-04 16:37, traced from `test-results/real-20261204-163721.json`: the second link task, on a plain page, as expected. The first link
 task missed again for its known reason. The document task missed at the app's own 300 second wait: the request was sent and nothing came
-back, and the app does not retry. The saved run cannot tell the service from the network. The request had the same shape as the 44
+back, and the app did not retry (since then it tries once more, `tests/test_retry.py`). The saved run cannot tell the service from the network. The request had the same shape as the 44
 that were answered, and the next task was answered at once. Documents are still unproven on a real model. $0.2255 of the cost is that call, counted at its largest. It showed
 that Stop waited for a silent service; fixed test-first (`tests/test_stop.py`).
 

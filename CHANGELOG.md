@@ -3,6 +3,7 @@
 Each version is a git tag.
 
 **After 9.0.0**
+- When nothing at all comes back from the model service, AgentCoreo tries once more and says so in the chat.
 - Anthropic's prompt caching is used, so what every step sends again costs less. Costs has the two cache prices.
 
 **9.0.0** (to go back: 8.0.0)

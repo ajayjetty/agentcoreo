@@ -9,6 +9,7 @@ from typing import Any, Callable, Dict, Iterator, List, Optional
 
 from .approval import ApprovalGate
 from .providers import Provider, ProviderError
+from .providers.base import NoAnswer
 from .store import Store
 from .tools import CHANGES, Tool, ToolContext, ToolError
 from .tools.shell import may_change, network_line, run_command
@@ -24,6 +25,7 @@ Use recall before saying you do not know something the user may have told you be
 State only what the user said, what a tool returned, or what is saved. If something is not on file, say so."""
 
 
+TRIED_AGAIN = "The model service did not answer, so AgentCoreo tried again. The first call may still be billed."
 NO_RESULT = "No result is on file for this step. It may or may not have run."
 
 
@@ -154,6 +156,8 @@ class Agent:
         def relay(kind: str, data: Dict[str, Any]) -> None:
             if kind == "approval":
                 emit(kind, dict(data, helper=True))
+            elif kind == "notice":
+                emit(kind, data)
             elif kind == "error":
                 errors.append(data["message"])
 
@@ -185,6 +189,7 @@ class Agent:
         # One prompt for the whole turn, and the model's own reasoning handed back between its tool steps.
         prompt = self.system_prompt()
         reasoning: Dict[str, List[Dict[str, Any]]] = {}
+        tried_again = False
         while not cancelled.is_set():
             saved_messages = self.store.messages(conversation_id)
             history = history_for_model(saved_messages, reasoning)
@@ -210,6 +215,10 @@ class Agent:
                         calls.append({"id": ev["id"], "name": ev["name"], "arguments": ev["arguments"]})
             except ProviderError as e:
                 text, last = "".join(text_parts), saved_messages[-1]["id"]
+                if isinstance(e, NoAnswer) and not tried_again and not cancelled.is_set():
+                    tried_again = True
+                    emit("notice", self.store.add_problem(conversation_id, last, "error", TRIED_AGAIN))
+                    continue
                 partial = None
                 if text and e.kind == "declined":
                     partial = text  # shown to the user, not sent back: the model withdrew it
@@ -220,6 +229,7 @@ class Agent:
                 emit("error", self.store.add_problem(
                     conversation_id, last, e.kind, str(e), e.category, e.explanation, partial))
                 return False
+            tried_again = False  # answered; the next step of this turn has its own one retry
             reply = self.store.add_message(conversation_id, "assistant", "".join(text_parts), calls or None)
             if blocks:
                 reasoning[reply["id"]] = blocks

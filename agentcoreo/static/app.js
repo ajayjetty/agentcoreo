@@ -254,6 +254,8 @@ async function send(text) {
           if (state.streamingEl) { state.streamingEl.remove(); state.streamingEl = null; }
           renderProblem(data);
         } else showError(data.message);
+      } else if (kind === "notice") {
+        renderProblem(data);
       } else if (kind === "usage") {
         if (state.current === id) showUsage(data);
       } else if (kind === "goal") {
