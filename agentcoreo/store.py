@@ -1,6 +1,7 @@
 """SQLite storage: conversations, messages, typed facts, tool runs, settings."""
 from __future__ import annotations
 
+import base64
 import json
 import sqlite3
 import threading
@@ -124,6 +125,14 @@ CREATE TABLE IF NOT EXISTS usage_warning (
 CREATE TABLE IF NOT EXISTS settings (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS file_versions (
+    id TEXT PRIMARY KEY,
+    workspace TEXT NOT NULL,
+    path TEXT NOT NULL,
+    content BLOB NOT NULL,
+    conversation_id TEXT NOT NULL,
+    created_at REAL NOT NULL
 );
 CREATE TABLE IF NOT EXISTS change_log (
     id TEXT PRIMARY KEY,
@@ -407,6 +416,24 @@ class Store:
             ).fetchall()
         return [dict(r) for r in rows]
 
+    # files replaced -------------------------------------------------------
+    def keep_file(self, workspace: str, path: str, content: bytes, conversation_id: str) -> None:
+        with self._lock:
+            self._db.execute("INSERT INTO file_versions (id, workspace, path, content, conversation_id, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+                             (_id(), workspace, path, content, conversation_id, time.time()))
+            self._db.commit()
+
+    def list_files(self, workspace: str) -> List[Dict[str, Any]]:
+        with self._lock:
+            rows = self._db.execute("SELECT id, path, length(content) AS bytes, created_at FROM file_versions WHERE workspace = ?"
+                                    " ORDER BY created_at DESC, rowid DESC", (workspace,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def file_version(self, version_id: str, workspace: str) -> Optional[Dict[str, Any]]:
+        with self._lock:
+            row = self._db.execute("SELECT * FROM file_versions WHERE id = ? AND workspace = ?", (version_id, workspace)).fetchone()
+        return dict(row) if row else None
+
     # facts ---------------------------------------------------------------
     def remember(
         self,
@@ -655,12 +682,13 @@ class Store:
         return {"chats": chats, "total": total}
 
     def backup(self) -> Dict[str, Any]:
-        """Every table, as stored. Keys are never in the database, so none are here."""
+        """Every table, as stored, with file contents as base64. Keys are never in the database, so none are here."""
+        plain = lambda r: {k: base64.b64encode(r[k]).decode("ascii") if isinstance(r[k], bytes) else r[k] for k in r.keys()}
         with self._lock:
             names = [r["name"] for r in self._db.execute(
                 "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND sql NOT LIKE 'CREATE VIRTUAL%'"
                 " AND name NOT LIKE '%_fts%'")]
-            return {n: [dict(r) for r in self._db.execute('SELECT * FROM "%s"' % n)] for n in names}
+            return {n: [plain(r) for r in self._db.execute('SELECT * FROM "%s"' % n)] for n in names}
 
     # settings ------------------------------------------------------------
     def get_settings(self) -> Dict[str, str]:

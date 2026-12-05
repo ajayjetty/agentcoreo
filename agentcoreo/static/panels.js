@@ -63,6 +63,15 @@ export function setupPanels({ api, getJson, showError, runInNewChat, openChat })
     for (const item of items) box.append(row(item));
   }
 
+  panel("files", async (box, act) => {
+    fill(box, await getJson("/api/files"), "Nothing replaced yet.", (f) => {
+      const p = el("p", "entry");
+      p.append(el("span", "", f.path + ", as it was before " + new Date(f.created_at * 1000).toLocaleString() + " (" + f.bytes.toLocaleString() + " bytes)"),
+        button("Put back", () => act(() => api("POST", "/api/files/" + f.id + "/put-back", {}))));
+      return p;
+    });
+  });
+
   const documents = panel("documents", async (box) => {
     fill(box, await getJson("/api/documents"), "No documents yet.", (d) => el("p", "", d.name));
   });

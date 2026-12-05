@@ -51,6 +51,8 @@ Paid services bill you for every message.
 |---|---|
 | Read a file or list a folder in the workspace | No |
 | Write a file in the workspace | Yes, says whether it replaces one |
+| Find text in the workspace's files | No |
+| Change part of a file in the workspace | Yes, shows the exact change |
 | Run a shell command in the workspace | Yes, shows the exact command |
 | Search the web (DuckDuckGo) | No |
 | Read a web page | Only for a link you did not type and no search returned |
@@ -67,6 +69,7 @@ Paid services bill you for every message.
 
 - **Goals** keep going until a check command you choose succeeds; every check asks you.
 - Every answer shows what was looked at for it: files, pages, saved facts, documents.
+- **Files** keeps every file AgentCoreo replaces or changes and puts it back on a click. Files changed by commands you approve are not kept.
 - **Brief** shows what is open now.
 - **Read aloud** uses only voices on your computer.
 - **Costs** shows the tokens each chat used. Enter the prices you pay to see dollars, and a warning amount that warns and never stops.

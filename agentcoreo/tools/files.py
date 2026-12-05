@@ -1,9 +1,9 @@
-"""Read and write files inside the workspace folder."""
+"""Read, find, write and change files inside the workspace folder. What a change replaces is kept first."""
 from __future__ import annotations
 
 import os
 
-from .base import CHANGES, READS, Tool, ToolError, inside_workspace, schema
+from .base import CHANGES, READS, Tool, ToolContext, ToolError, inside_workspace, schema
 
 
 def _read(args, ctx):
@@ -45,16 +45,85 @@ def _card(args, ctx):
             else "the file that is there now (%d bytes)" % len(ctx.replaces)}
 
 
-def _write(args, ctx):
-    rel = args.get("path")
-    path, now = _there_now(args, ctx)
+def _save(store, workspace, rel, path, now, data, conversation_id):
+    """The one way a file is written: what is there now is kept first."""
+    if now is not None and now != data:
+        store.keep_file(os.path.realpath(workspace), rel, now, conversation_id)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "wb") as f:
+        f.write(data)
+
+
+def _still(rel, now, ctx):
     if ctx.shown is not None and now != ctx.replaces:
         raise ToolError("%s changed after the question, so nothing was written. Read it again." % rel)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    existed = now is not None
-    with open(path, "w", encoding="utf-8") as f:
-        f.write(args.get("content", ""))
-    return "%s %s (%d characters)." % ("Replaced" if existed else "Created", rel, len(args.get("content", "")))
+
+
+def _write(args, ctx):
+    rel, content = args.get("path"), args.get("content", "")
+    path, now = _there_now(args, ctx)
+    _still(rel, now, ctx)
+    _save(ctx.store, ctx.workspace, rel, path, now, content.encode("utf-8"), ctx.conversation_id)
+    return "%s %s (%d characters)." % ("Created" if now is None else "Replaced", rel, len(content))
+
+
+def _edited(args, ctx):
+    """The path, the bytes there now and the bytes after the change."""
+    rel, old = args["path"], args["old"].encode("utf-8")
+    if not old:
+        raise ToolError("The text to replace is required.")
+    path, now = _there_now(args, ctx)
+    if now is None:
+        raise ToolError("No such file: %s" % rel)
+    found = now.count(old)
+    if found != 1:
+        raise ToolError("That text is not in %s." % rel if not found else
+                        "That text is in %s %d times. Give more of the text around it." % (rel, found))
+    return path, now, now.replace(old, args["new"].encode("utf-8"))
+
+
+def _edit_card(args, ctx):
+    ctx.replaces = _edited(args, ctx)[1]
+    return {}
+
+
+def _edit(args, ctx):
+    _still(args["path"], _there_now(args, ctx)[1], ctx)
+    path, now, data = _edited(args, ctx)
+    _save(ctx.store, ctx.workspace, args["path"], path, now, data, ctx.conversation_id)
+    return "Changed %s." % args["path"]
+
+
+def put_back(store, workspace, version):
+    """The user's own click. What is there now is kept too, so this can be put back as well."""
+    path, now = _there_now(version, ToolContext(workspace, store, version["conversation_id"]))
+    _save(store, workspace, version["path"], path, now, version["content"], version["conversation_id"])
+
+
+def _find(args, ctx):
+    wanted = args["text"].casefold()
+    if not wanted.strip():
+        raise ToolError("Text to find is required.")
+    root, lines, unread = os.path.realpath(ctx.workspace), [], []
+    for folder, folders, names in os.walk(root):
+        folders.sort()
+        for name in sorted(names):
+            path = os.path.join(folder, name)
+            rel = os.path.relpath(path, root)
+            real = os.path.realpath(path)
+            if not real.startswith(root + os.sep) or not os.path.isfile(real):
+                continue  # a link that leads outside, or not a file
+            try:
+                with open(real, "rb") as f:
+                    text = f.read().decode("utf-8")
+            except UnicodeDecodeError:
+                continue  # not a text file
+            except OSError:
+                unread.append(rel)
+                continue
+            lines += ["%s, line %d: %s" % (rel, i, line) for i, line in enumerate(text.splitlines(), 1) if wanted in line.casefold()]
+    out = "\n".join(lines) or "No text file in the workspace contains that."
+    return out + ("\nCould not be read: " + ", ".join(unread) if unread else "")
 
 
 READ_FILE = Tool(
@@ -64,6 +133,30 @@ READ_FILE = Tool(
     kind=READS,
     run=_read,
     source=lambda args, ctx: args["path"] if args["path"] != "." else "the workspace folder",
+)
+
+FIND_TEXT = Tool(
+    name="find_text",
+    description="Find text in all text files in the workspace folder. Gives each file, line number and line. Capitals do not matter.",
+    parameters=schema({"text": {"type": "string"}}, ["text"]),
+    kind=READS,
+    run=_find,
+    source=lambda args, ctx: "workspace files, for: " + args["text"],
+)
+
+EDIT_FILE = Tool(
+    name="edit_file",
+    description="Replace one piece of text in a file in the workspace folder. Better than write_file for a small change. "
+                "The user sees the exact change and is asked first.",
+    parameters=schema(
+        {"path": {"type": "string", "description": "Relative path."},
+         "old": {"type": "string", "description": "The exact text to replace. It must be in the file once."},
+         "new": {"type": "string", "description": "The text to put in its place."}},
+        ["path", "old", "new"],
+    ),
+    kind=CHANGES,
+    run=_edit,
+    facts=_edit_card,
 )
 
 WRITE_FILE = Tool(

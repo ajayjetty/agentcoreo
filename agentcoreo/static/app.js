@@ -12,7 +12,7 @@ const state = { current: null, streamingEl: null, running: false, looked: new Se
 
 // Neutral names: a step may have been refused or failed; its result says what happened.
 const TOOL_LABELS = {
-  read_file: "File read", write_file: "File write", web_search: "Web search", fetch_page: "Web page",
+  read_file: "File read", write_file: "File write", edit_file: "File change", find_text: "File search", web_search: "Web search", fetch_page: "Web page",
   run_shell: "Command", remember: "Memory save", recall: "Memory lookup", forget: "Memory forget",
   search_documents: "Document search", read_document: "Document read", use_skill: "Skill",
   save_skill: "Skill save", render_page: "Page in Chrome", send_message: "Message",
@@ -23,7 +23,7 @@ const ASK_LABELS = {
   browser_open: "AgentCoreo wants to open this page in its own browser", browser_click: "AgentCoreo wants to click this",
   browser_type: "AgentCoreo wants to type this", browser_choose: "AgentCoreo wants to choose this in a list",
   remember: "AgentCoreo wants to remember this, after reading text that is not yours",
-  fetch_page: "AgentCoreo wants to open this link, which you did not type", write_file: "AgentCoreo wants to write this file", run_shell: "AgentCoreo wants to run this command", forget: "AgentCoreo wants to forget this fact",
+  fetch_page: "AgentCoreo wants to open this link, which you did not type", write_file: "AgentCoreo wants to write this file", edit_file: "AgentCoreo wants to change this in a file", run_shell: "AgentCoreo wants to run this command", forget: "AgentCoreo wants to forget this fact",
   save_skill: "AgentCoreo wants to save this skill", render_page: "AgentCoreo wants to open this page in Chrome",
   send_message: "AgentCoreo wants to send this message" };
 
@@ -186,6 +186,7 @@ function describeArgs(call) {
   if (call.name === "run_shell") return "$ " + a.command + (a["may change"] ? "\nMay change: " + a["may change"] : "") +
     (a["may use the network"] ? "\nMay use the network: " + a["may use the network"] : "");
   if (call.name === "write_file") return oneLine(a.path) + (a.replaces ? "\nReplaces: " + a.replaces : "") + "\n\n" + a.content;
+  if (call.name === "edit_file") return oneLine(a.path) + "\n\nRemove:\n" + a.old + "\n\nPut in its place:\n" + a.new;
   return Object.entries(a).map(([k, v]) => oneLine(k) + ": " + (k === "url" || k === "page" || k === "on" || k === "option" || k === "channel" || k === "name" ? oneLine(v) : v)).join("\n");
 }
 

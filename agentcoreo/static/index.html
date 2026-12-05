@@ -15,6 +15,7 @@
     <div class="side-foot">
       <button id="open-brief">Brief</button>
       <button id="open-goals">Goals</button>
+      <button id="open-files">Files</button>
       <button id="open-documents">Documents</button>
       <button id="open-tasks">Tasks</button>
       <button id="open-skills">Skills</button>
@@ -56,6 +57,14 @@
       <p id="s-workspace" class="muted"></p>
       <div class="row"><button value="cancel">Close</button><button id="s-save" class="primary" value="save">Save</button></div>
     </form>
+  </dialog>
+
+  <dialog id="files" aria-label="Files">
+    <h2>Files</h2>
+    <p class="muted">Files AgentCoreo replaced or changed, as they were before. Putting one back keeps what is there now.</p>
+    <p id="files-error" class="problem" role="alert" hidden></p>
+    <div id="files-list"></div>
+    <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 
   <dialog id="documents" aria-label="Documents">

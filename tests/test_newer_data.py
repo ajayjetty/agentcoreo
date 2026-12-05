@@ -25,6 +25,7 @@ class NewerDataTest(unittest.TestCase):
                      lambda: s.add_document("n", "text"), lambda: s.remember("user", "city", "Austin"), lambda: s.add_task("t", "p"),
                      lambda: s.save_skill("n", "i"), lambda: s.add_goal("t", "true"), lambda: s.set_warning(1), lambda: s.set_price("m", 1, 1),
                      lambda: s.log_tool_run(c, "recall", {}, "reads", "not_needed", True, ""), lambda: s.log_usage(c, "p", "m", {}),
+                     lambda: s.keep_file("w", "a.txt", b"x", c),
                      lambda: s.set_settings({"model": "m"})]
             for step in steps:
                 step()

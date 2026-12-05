@@ -39,3 +39,6 @@ The first column is how the claim starts in the README. `tests/test_docs.py` fai
 | Shell commands start | test_shell_runs_in_workspace (the 5 minute stop is not tested) |
 | **Stop** ends a reply | test_stop_skips_the_remaining_calls_but_keeps_history_valid, test_fork_copies_and_leaves_original |
 | Every answer shows what | test_each_step_keeps_what_it_looked_at, test_answer_shows_what_was_looked_at |
+| Find text in the workspace's files | test_finds_lines_and_stays_inside |
+| Change part of a file | test_changes_only_that_text_after_a_yes, test_unclear_edits_are_refused_before_asking |
+| **Files** keeps every file | test_put_back_and_put_back_again, test_put_back_stays_inside_the_workspace |

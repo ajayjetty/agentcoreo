@@ -22,7 +22,8 @@ from .loop import Agent
 from .providers import PROVIDERS, Provider, ProviderError, build_provider
 from .providers.base import safe_base_url
 from .store import Store
-from .tools import tool_map
+from .tools import ToolError, tool_map
+from .tools.files import put_back
 from .tools.message import secret_problem
 from .tools.shell import sandbox_available
 
@@ -67,6 +68,8 @@ ROUTES = [
     ("POST", r"/api/documents", "add_document"),
     ("GET", r"/api/facts/history", "fact_history"),
     ("POST", r"/api/facts/([0-9a-f]+)/forget", "forget_fact"),
+    ("GET", r"/api/files", "list_files"),
+    ("POST", r"/api/files/([0-9a-f]+)/put-back", "put_back"),
     ("GET", r"/api/tasks", "list_tasks"),
     ("POST", r"/api/tasks", "add_task"),
     ("POST", r"/api/tasks/([0-9a-f]+)/close", "close_task"),
@@ -381,6 +384,19 @@ def make_handler(app: App):
             if not all(values):
                 raise HttpError(400, "Fill in: %s." % ", ".join(names))
             return values
+
+        def h_list_files(self):
+            self._json(200, app.store.list_files(app.workspace))
+
+        def h_put_back(self, vid):
+            version = app.store.file_version(vid, app.workspace)
+            if version is None:
+                raise HttpError(404, "No such file version.")
+            try:
+                put_back(app.store, app.workspace, version)
+            except ToolError as e:
+                raise HttpError(400, str(e)) from None
+            self._json(200, {"ok": True})
 
         def h_list_tasks(self):
             self._json(200, app.store.list_tasks())

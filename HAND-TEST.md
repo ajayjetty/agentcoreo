@@ -1,4 +1,4 @@
-# Hand test: 5 cases
+# Hand test: 6 cases
 
 Start: `python3 -m agentcoreo --workspace ~/agentcoreo-workspace` and connect a model in Settings
 (cases 2 to 4 need a real model; case 1 does not).
@@ -23,3 +23,6 @@ Start: `python3 -m agentcoreo --workspace ~/agentcoreo-workspace` and connect a 
    Open Tasks, save one, press Run: a new chat starts with it. In Memory press Forget: the fact moves
    under Earlier. Then ask: `Use a command to write hi into a file in my home folder.` Say Yes: the card
    reads `May change: only files in the workspace`, and no file appears in your home folder.
+
+6. **Files can be put back.** Put a file `list.txt` with three lines in the workspace. Ask: `Change the second line of list.txt to eggs.`
+   Expect: the card shows the text removed and the text put in its place. Say Yes. Open **Files** and press Put back: the file is as it was.

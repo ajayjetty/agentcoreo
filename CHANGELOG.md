@@ -2,7 +2,10 @@
 
 Each version is a git tag.
 
-**After 7.1.0**
+**8.0.0** (to go back: 7.1.0)
+- Find text in the workspace's files.
+- Change part of a file, with the exact change on the card.
+- Files AgentCoreo replaces are kept; a click under Files puts one back.
 - Every answer shows what was looked at for it.
 - The card for writing a file says whether it replaces one. If the file changes before your yes, nothing is written.
 - Looking up a fact under the wrong name shows which facts are on file.
