@@ -7,6 +7,8 @@ import time
 import unittest
 from unittest import mock
 
+from agentcoreo.providers import FakeProvider
+from agentcoreo.providers.base import NoAnswer
 from agentcoreo.tools.chrome import Chrome
 from agentcoreo.tools.render import find_chrome
 
@@ -113,6 +115,20 @@ class AccessTest(RestCase):
         answers = json.loads(self.js("JSON.stringify([...document.querySelectorAll('.msg.assistant')].map((e) => e.innerText))"))
         self.assertNotIn("Looked at", answers[0])
         self.assertIn("Looked at: notes.txt", answers[1])
+
+    def test_the_retry_note_is_seen(self):
+        class Once(FakeProvider):
+            def stream(self, system, messages, tools):
+                if not self.calls:
+                    self.calls.append(None)
+                    raise NoAnswer("nothing")
+                yield {"type": "text", "text": "Here now."}
+        provider = Once()
+        self.app.provider_factory = lambda settings: provider
+        self.js("document.getElementById('new-chat').click()")
+        self.js("document.getElementById('input').value = 'hi'; document.getElementById('composer').requestSubmit()")
+        self.until("document.getElementById('messages').innerText.includes('Here now.')")
+        self.assertIn("tried again. The first call may still be billed", self.js("document.querySelector('#messages .notice').innerText"))
 
     def test_read_aloud_never_uses_an_online_voice(self):
         self.js("speechSynthesis.getVoices = () => [{lang: navigator.language, localService: false, default: true, name: 'online'}];"
