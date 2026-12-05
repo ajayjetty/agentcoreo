@@ -54,7 +54,10 @@ class App:
 ROUTES = [
     ("GET", r"/api/conversations", "list_conversations"),
     ("POST", r"/api/conversations", "create_conversation"),
+    ("GET", r"/api/conversations/closed", "closed_conversations"),
     ("GET", r"/api/conversations/([0-9a-f]+)", "get_conversation"),
+    ("POST", r"/api/conversations/([0-9a-f]+)/close", "close_conversation"),
+    ("POST", r"/api/conversations/([0-9a-f]+)/reopen", "reopen_conversation"),
     ("PATCH", r"/api/conversations/([0-9a-f]+)", "rename_conversation"),
     ("POST", r"/api/conversations/([0-9a-f]+)/messages", "send_message"),
     ("POST", r"/api/conversations/([0-9a-f]+)/stop", "stop"),
@@ -66,6 +69,9 @@ ROUTES = [
     ("GET", r"/api/facts", "list_facts"),
     ("GET", r"/api/documents", "list_documents"),
     ("POST", r"/api/documents", "add_document"),
+    ("GET", r"/api/documents/closed", "closed_documents"),
+    ("POST", r"/api/documents/([0-9a-f]+)/close", "close_document"),
+    ("POST", r"/api/documents/([0-9a-f]+)/reopen", "reopen_document"),
     ("GET", r"/api/facts/history", "fact_history"),
     ("POST", r"/api/facts/([0-9a-f]+)/forget", "forget_fact"),
     ("GET", r"/api/files", "list_files"),
@@ -208,6 +214,34 @@ def make_handler(app: App):
         def h_create_conversation(self):
             title = self._text("title") or "New chat"
             self._json(201, app.store.create_conversation(title))
+
+        def h_closed_conversations(self):
+            self._json(200, app.store.list_conversations(closed=True))
+
+        def h_close_conversation(self, cid):
+            self._conversation(cid)
+            if cid in app.running:
+                raise HttpError(409, "This chat is answering. Stop it first.")
+            app.store.close_conversation(cid)
+            self._json(200, {"ok": True})
+
+        def h_reopen_conversation(self, cid):
+            self._conversation(cid)
+            app.store.reopen_conversation(cid)
+            self._json(200, {"ok": True})
+
+        def h_closed_documents(self):
+            self._json(200, app.store.list_documents(closed=True))
+
+        def h_close_document(self, did):
+            if not app.store.close_document(did):
+                raise HttpError(404, "No such document.")
+            self._json(200, {"ok": True})
+
+        def h_reopen_document(self, did):
+            if not app.store.reopen_document(did):
+                raise HttpError(404, "No such document.")
+            self._json(200, {"ok": True})
 
         def h_get_conversation(self, cid):
             conv = self._conversation(cid)

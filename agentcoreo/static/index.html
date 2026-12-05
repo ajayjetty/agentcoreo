@@ -16,6 +16,7 @@
       <button id="open-brief">Brief</button>
       <button id="open-goals">Goals</button>
       <button id="open-files">Files</button>
+      <button id="open-closed">Closed</button>
       <button id="open-documents">Documents</button>
       <button id="open-tasks">Tasks</button>
       <button id="open-skills">Skills</button>
@@ -26,7 +27,7 @@
     </div>
   </aside>
   <main>
-    <header id="chat-head"><h1 id="chat-title">AgentCoreo</h1><span id="model-label"></span><span id="chat-usage" class="muted"></span><button id="export-chat" class="link" type="button" hidden>Save chat</button></header>
+    <header id="chat-head"><h1 id="chat-title">AgentCoreo</h1><span id="model-label"></span><span id="chat-usage" class="muted"></span><button id="export-chat" class="link" type="button" hidden>Save chat</button><button id="close-chat" class="link" type="button" hidden>Close chat</button></header>
     <section id="messages" aria-live="polite"></section>
     <div id="error" role="alert" hidden></div>
     <form id="composer">
@@ -58,6 +59,14 @@
       <p id="s-workspace" class="muted"></p>
       <div class="row"><button value="cancel">Close</button><button id="s-save" class="primary" value="save">Save</button></div>
     </form>
+  </dialog>
+
+  <dialog id="closed" aria-label="Closed">
+    <h2>Closed</h2>
+    <p class="muted">Chats and documents you closed. Nothing in them is deleted; reopen one to use it again.</p>
+    <p id="closed-error" class="problem" role="alert" hidden></p>
+    <div id="closed-list"></div>
+    <form method="dialog" class="row"><button>Close</button></form>
   </dialog>
 
   <dialog id="files" aria-label="Files">

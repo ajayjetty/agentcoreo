@@ -42,7 +42,7 @@ export async function saveFile(api, path, name) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function setupPanels({ api, getJson, showError, runInNewChat, openChat }) {
+export function setupPanels({ api, getJson, showError, runInNewChat, openChat, reload }) {
   function panel(name, load) {
     const note = $(name + "-error");
     const say = (text) => { note.textContent = text || ""; note.hidden = !text; };
@@ -73,7 +73,30 @@ export function setupPanels({ api, getJson, showError, runInNewChat, openChat })
   });
 
   const documents = panel("documents", async (box) => {
-    fill(box, await getJson("/api/documents"), "No documents yet.", (d) => el("p", "", d.name));
+    fill(box, await getJson("/api/documents"), "No documents yet.", (d) => {
+      const p = el("p", "entry");
+      p.append(el("span", "", d.name), button("Close", () => act(() => api("POST", "/api/documents/" + d.id + "/close", {}))));
+      return p;
+    });
+  });
+
+  panel("closed", async (box, act) => {
+    const chats = await getJson("/api/conversations/closed"), docs = await getJson("/api/documents/closed");
+    box.replaceChildren(el("h3", "", "Chats"));
+    if (!chats.length) box.append(el("p", "muted", "No closed chats."));
+    for (const c of chats) {
+      const p = el("p", "entry");
+      p.append(el("span", "", c.title),
+        button("Reopen", () => act(async () => { await api("POST", "/api/conversations/" + c.id + "/reopen", {}); await reload(); })));
+      box.append(p);
+    }
+    box.append(el("h3", "", "Documents"));
+    if (!docs.length) box.append(el("p", "muted", "No closed documents."));
+    for (const d of docs) {
+      const p = el("p", "entry");
+      p.append(el("span", "", d.name), button("Reopen", () => act(() => api("POST", "/api/documents/" + d.id + "/reopen", {}))));
+      box.append(p);
+    }
   });
   $("document-files").addEventListener("change", () => documents.act(async () => {
     const problems = [];

@@ -179,6 +179,9 @@ Every version keeps: one approval gate, 127.0.0.1 only, standard library only, n
   on macOS from reading the rest of the home folder and other programs' temporary folders; the workspace, system files and programs
   still work. Every command card says what the command may read.
 
+- **V11, tidy up (12-05):** close a chat or a document and reopen it under Closed. Nothing is deleted; a closed one is left out of
+  the list, searches and the model's tools until it is reopened.
+
 Not built, and why:
 
 | Item | Reason |

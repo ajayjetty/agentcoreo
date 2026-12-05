@@ -2,6 +2,9 @@
 
 Each version is a git tag.
 
+**11.0.0** (to go back: 10.0.0)
+- Chats and documents can be closed and reopened under Closed. Nothing is deleted.
+
 **10.0.0** (to go back: 9.0.0)
 - A Settings switch keeps approved commands out of the rest of your home folder; every command card says what it may read.
 - When nothing at all comes back from the model service, AgentCoreo tries once more and says so in the chat.

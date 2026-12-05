@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS conversations (
     title TEXT NOT NULL,
     created_at REAL NOT NULL,
     updated_at REAL NOT NULL,
-    forked_from TEXT
+    forked_from TEXT,
+    closed_at REAL
 );
 CREATE TABLE IF NOT EXISTS messages (
     id TEXT PRIMARY KEY,
@@ -146,7 +147,8 @@ CREATE TABLE IF NOT EXISTS documents (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     content TEXT NOT NULL,
-    created_at REAL NOT NULL
+    created_at REAL NOT NULL,
+    closed_at REAL
 );
 CREATE VIRTUAL TABLE IF NOT EXISTS passages_fts USING fts5(document_id UNINDEXED, position UNINDEXED, content);
 CREATE VIRTUAL TABLE IF NOT EXISTS messages_fts USING fts5(message_id UNINDEXED, conversation_id UNINDEXED, content);
@@ -192,6 +194,9 @@ class Store:
                 self._db.execute("ALTER TABLE messages ADD COLUMN typed INTEGER NOT NULL DEFAULT 0")
             if "source" not in columns:  # made before 12-04: not recorded
                 self._db.execute("ALTER TABLE messages ADD COLUMN source TEXT")
+            for table in ("conversations", "documents"):  # made before 12-05: none closed
+                if "closed_at" not in {r["name"] for r in self._db.execute("PRAGMA table_info(%s)" % table)}:
+                    self._db.execute("ALTER TABLE %s ADD COLUMN closed_at REAL" % table)
             columns = {r["name"] for r in self._db.execute("PRAGMA table_info(facts)")}
             if "closed_at" not in columns:  # databases made before V2
                 self._db.execute("ALTER TABLE facts ADD COLUMN closed_at REAL")
@@ -218,10 +223,35 @@ class Store:
             self._db.commit()
         return row
 
-    def list_conversations(self) -> List[Dict[str, Any]]:
+    def list_conversations(self, closed: bool = False) -> List[Dict[str, Any]]:
         with self._lock:
-            rows = self._db.execute("SELECT * FROM conversations ORDER BY updated_at DESC").fetchall()
+            rows = self._db.execute("SELECT * FROM conversations WHERE (closed_at IS NULL) = ? ORDER BY updated_at DESC",
+                                    (not closed,)).fetchall()
         return [dict(r) for r in rows]
+
+    def _set_closed(self, table: str, record_id: str, closed: bool) -> bool:
+        """Marks a row closed or open again. The row and everything in it are kept."""
+        with self._lock:
+            row = self._db.execute("SELECT closed_at FROM %s WHERE id = ?" % table, (record_id,)).fetchone()
+            if row is None:
+                return False
+            self._log_change(record_id, "closed", "no" if row["closed_at"] is None else "yes", "yes" if closed else "no")
+            if closed != (row["closed_at"] is not None):
+                self._db.execute("UPDATE %s SET closed_at = ? WHERE id = ?" % table, (time.time() if closed else None, record_id))
+            self._db.commit()
+        return True
+
+    def close_conversation(self, conversation_id: str) -> bool:
+        return self._set_closed("conversations", conversation_id, True)
+
+    def reopen_conversation(self, conversation_id: str) -> bool:
+        return self._set_closed("conversations", conversation_id, False)
+
+    def close_document(self, document_id: str) -> bool:
+        return self._set_closed("documents", document_id, True)
+
+    def reopen_document(self, document_id: str) -> bool:
+        return self._set_closed("documents", document_id, False)
 
     def get_conversation(self, conversation_id: str) -> Optional[Dict[str, Any]]:
         with self._lock:
@@ -379,7 +409,7 @@ class Store:
             rows = self._db.execute(
                 "SELECT m.id AS message_id, m.conversation_id, c.title, m.role, m.content, m.created_at"
                 " FROM messages_fts f JOIN messages m ON m.id = f.message_id"
-                " JOIN conversations c ON c.id = m.conversation_id"
+                " JOIN conversations c ON c.id = m.conversation_id AND c.closed_at IS NULL"
                 " WHERE messages_fts MATCH ? AND m.role IN ('user', 'assistant') ORDER BY bm25(messages_fts), m.created_at DESC",
                 (query,),
             ).fetchall()
@@ -398,14 +428,16 @@ class Store:
             self._db.commit()
         return {k: row[k] for k in ("id", "name", "created_at")}
 
-    def list_documents(self) -> List[Dict[str, Any]]:
+    def list_documents(self, closed: bool = False) -> List[Dict[str, Any]]:
         with self._lock:
-            rows = self._db.execute("SELECT id, name, created_at FROM documents ORDER BY created_at DESC").fetchall()
+            rows = self._db.execute("SELECT id, name, created_at FROM documents WHERE (closed_at IS NULL) = ? ORDER BY created_at DESC",
+                                    (not closed,)).fetchall()
         return [dict(r) for r in rows]
 
     def get_document(self, document_id: str) -> Optional[Dict[str, Any]]:
+        """An open document; a closed one is left out until it is reopened."""
         with self._lock:
-            row = self._db.execute("SELECT * FROM documents WHERE id = ?", (document_id,)).fetchone()
+            row = self._db.execute("SELECT * FROM documents WHERE id = ? AND closed_at IS NULL", (document_id,)).fetchone()
         return dict(row) if row else None
 
     def search_documents(self, text: str) -> List[Dict[str, Any]]:
@@ -414,7 +446,8 @@ class Store:
         hits = []
         with self._lock:
             for word in search_words(text):
-                for r in self._db.execute("SELECT rowid FROM passages_fts WHERE passages_fts MATCH ?", (fts_query(word) + "*",)):
+                for r in self._db.execute("SELECT f.rowid FROM passages_fts f JOIN documents d ON d.id = f.document_id"
+                                          " WHERE passages_fts MATCH ? AND d.closed_at IS NULL", (fts_query(word) + "*",)):
                     found[r["rowid"]] = found.get(r["rowid"], 0) + 1
             most = max(found.values(), default=0)
             for row in sorted(k for k, n in found.items() if n == most):

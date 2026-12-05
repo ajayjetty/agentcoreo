@@ -96,6 +96,7 @@ async function openConversation(id) {
   const conv = await getJson("/api/conversations/" + id);
   $("chat-title").textContent = conv.title;
   $("export-chat").hidden = false;
+  $("close-chat").hidden = false;
   showUsage((await getJson("/api/usage")).chats[id]);
   const box = $("messages");
   box.replaceChildren();
@@ -339,14 +340,18 @@ function newChat() {
   $("messages").replaceChildren();
   $("chat-title").textContent = "New chat";
   $("export-chat").hidden = true;
+  $("close-chat").hidden = true;
   showUsage(null);
   loadConversations();
   $("input").focus();
 }
 $("new-chat").onclick = newChat;
+$("close-chat").onclick = async () => {
+  try { await api("POST", "/api/conversations/" + state.current + "/close", {}); newChat(); } catch (e) { showError(e.message); }
+};
 $("export-chat").onclick = () => state.current && saveFile(api, "/api/conversations/" + state.current + "/export",
   ($("chat-title").textContent || "chat").replace(/[^\p{L}\p{N} _-]/gu, "").trim().slice(0, 60) + ".md").catch((e) => showError(e.message));
-setupPanels({ api, getJson, showError, openChat: (id) => { location.hash = id; }, runInNewChat: (text) => { newChat(); return send(text); } });
+setupPanels({ api, getJson, showError, reload: loadConversations, openChat: (id) => { location.hash = id; }, runInNewChat: (text) => { newChat(); return send(text); } });
 $("open-settings").onclick = async () => { await loadSettings(); $("settings").showModal(); };
 $("settings-form").addEventListener("submit", (e) => { if (e.submitter && e.submitter.value === "save") saveSettings(); });
 window.addEventListener("hashchange", () => {

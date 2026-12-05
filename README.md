@@ -80,6 +80,7 @@ Paid services bill you for every message.
 - PDF and Word files need macOS. A scanned PDF has no text to read.
 - File tools refuse any path outside the workspace, including through symlinks.
 - Shell commands start in the workspace, and each one waits for your yes; Safety below says what it can reach. One is stopped after 5 minutes.
+- **Close chat** and **Close** on a document put them away, under **Closed**, where they can be reopened. Nothing is deleted.
 - **Stop** ends a reply. **Fork from here** and **Edit and resend** make a copy; the original chat is kept.
 
 ## Safety
