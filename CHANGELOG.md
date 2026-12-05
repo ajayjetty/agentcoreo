@@ -2,6 +2,9 @@
 
 Each version is a git tag.
 
+**13.0.0** (to go back: 12.0.0)
+- A saved chat is the whole record: times, steps and results, what was looked at, and every notice.
+
 **12.0.0** (to go back: 11.0.0)
 - Rename a chat from the window.
 - Add a fact or correct one in Memory; the old value is kept.

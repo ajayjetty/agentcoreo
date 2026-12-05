@@ -10,6 +10,7 @@ import re
 import secrets
 import sys
 import threading
+import time
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Dict, Optional, Tuple
@@ -543,11 +544,23 @@ def make_handler(app: App):
             conv = self._conversation(cid)
             lines = ["# " + conv["title"], ""]
             names = {"user": "You", "assistant": "AgentCoreo", "tool": "Step result"}
+            problems = app.store.problems(cid)
+            looked: list = []
             for m in app.store.messages(cid):
-                if m["content"]:
-                    lines += ["## " + names[m["role"]], "", m["content"], ""]
+                when = time.strftime("%Y-%m-%d %H:%M", time.localtime(m["created_at"]))
+                if m["role"] == "user":
+                    looked = []
+                if m["source"] and m["source"] not in looked:
+                    looked.append(m["source"])
+                if m["content"] or m["role"] == "tool":
+                    lines += ["## %s, %s" % (names[m["role"]], when), "", m["content"] or "(nothing)", ""]
+                if m["role"] == "assistant" and m["content"] and not m["tool_calls"] and looked:
+                    lines += ["Looked at: " + ", ".join(looked), ""]
                 for c in m["tool_calls"]:
                     lines += ["Step: %s %s" % (c["name"], json.dumps(c["arguments"], ensure_ascii=False)), ""]
+                for p in (p for p in problems if p["after_message_id"] == m["id"]):
+                    lines += ["Notice: " + p["message"]] + (["Unfinished answer: " + p["partial"]] if p["partial"] else []) + (
+                        [p["explanation"]] if p["explanation"] else []) + [""]
             data = "\n".join(lines).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "text/markdown; charset=utf-8")

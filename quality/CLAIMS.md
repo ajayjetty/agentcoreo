@@ -30,7 +30,7 @@ The first column is how the claim starts in the README. `tests/test_docs.py` fai
 | **Brief** shows | test_goal_over_http_and_brief |
 | **Read aloud** uses only | test_read_aloud_never_uses_an_online_voice (the sound itself is not tested) |
 | **Costs** shows the tokens | test_tokens_always_dollars_only_from_entered_prices, test_warning_warns_and_never_stops |
-| **Save chat** saves | test_chat_as_text_and_full_backup |
+| **Save chat** saves | test_chat_as_text_and_full_backup, test_everything_is_in_it |
 | **Channels** connects | test_skills_and_channels |
 | **Tasks** keeps requests | test_document_upload_forget_and_tasks |
 | Fetching a page refuses | test_private_addresses_refused, test_redirect_to_private_refused |

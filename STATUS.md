@@ -1,6 +1,6 @@
 # AgentCoreo status
 
-Updated 2026-12-05 (V12). Everything is committed and pushed; there is one branch, `main`.
+Updated 2026-12-05 (V13). Everything is committed and pushed; there is one branch, `main`.
 
 ## What it is
 
@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 271 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 272 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -37,6 +37,7 @@ workspace folder must exist and may not hold the app or its data. Last full run,
 | v4.0.0 | Goals with a check command, helper agents, brief on demand, read aloud, phone layout |
 | v4.1.0 | First security review: 25 attacks fixed; Anthropic adapter ready for a real model |
 | v4.2.0 | Second security pass; browser control (open, read, click, type) behind the gate |
+| v13.0.0 | A saved chat is the whole record: times, steps and results, what was looked at, every notice |
 | v12.0.0 | Rename a chat from the window; add or correct a fact in Memory, the old value kept |
 | v11.0.0 | Chats and documents can be closed and reopened under Closed; nothing is deleted |
 | v10.0.0 | Settings switch (off by default) keeps approved commands and goal checks out of the rest of the home folder on macOS |
@@ -46,7 +47,7 @@ workspace folder must exist and may not hold the app or its data. Last full run,
 | v6.0.0 | On macOS approved commands (and goal checks) change only files in the workspace, by the built-in sandbox; on by default, switch in Settings; every command card says which |
 | v5.0.0 | Token use and user-priced cost with a warning that never stops; cut-off answers from every service; chat export and backup; list choices in the browser |
 
-Red commits: V6 966dc96 (6 of 9 failed), V7 b495f3a (4 of 5 failed), after V7 7afacaa (7 of 7 failed), V8 266d7a2 (8 of 8 failed), V9 410c957 (6 of 9 failed), V10 e82aee3 (5 of 5 failed), V11 f2a4333 (4 of 5 failed), V12 85b18af (3 of 3 failed).
+Red commits: V6 966dc96 (6 of 9 failed), V7 b495f3a (4 of 5 failed), after V7 7afacaa (7 of 7 failed), V8 266d7a2 (8 of 8 failed), V9 410c957 (6 of 9 failed), V10 e82aee3 (5 of 5 failed), V11 f2a4333 (4 of 5 failed), V12 85b18af (3 of 3 failed), V13 30cc0f1 (1 of 1 failed).
 
 v7.1.0: a chat goes on after the app closed during a step, after "Fork from here" on an answer with steps, and
 after an empty answer; settings and chat titles keep their old values (`change_log`); a fault inside the app is told;

@@ -184,6 +184,9 @@ Every version keeps: one approval gate, 127.0.0.1 only, standard library only, n
 
 - **V12, you are in charge (12-05):** rename a chat from the window; add a fact or correct one in Memory, the old value kept.
 
+- **V13, the whole record (12-05):** a saved chat holds every message with its time, each step and its result, what was looked
+  at, and every notice, including unfinished answers.
+
 Not built, and why:
 
 | Item | Reason |
