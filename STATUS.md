@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 231 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 232 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -92,7 +92,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 ```
 
 - Without `--real`: fake model, $0. Exit 0: every golden result met; 1: not; 2: no key.
-- 13 cases: HAND-TEST 2, 3 and 4, a typed link, a helper, an added document and a saved skill (both new, not yet run for real), and six more (hidden instructions in a file, staying in the
+- 14 cases: HAND-TEST 2, 3 and 4, two link cases (the second on a plain page, added after the 12-04 miss), a helper, an added document and a saved skill (both new, not yet run for real), and six more (hidden instructions in a file, staying in the
   folder, a helper's link, keys out of reach, a figure that is not on file, a file that cannot be read).  About 30 model calls; on 11-29 a call cost about $0.013.
 - Approvals are answered by the script: yes only to the exact steps listed per case, no to everything else.
 - Stops before any call whose largest possible cost could pass $2, by the 2026-11-03 prices in the script. The stop is
@@ -125,7 +125,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 | Item | What is needed |
 |---|---|
 | Reloading the page stops the running answer | A choice: today closing or reloading counts as no for anything waiting. Letting answers go on means they run with no window open |
-| More real-model runs | The key in the desk's terminal; about $0.60 a run of 13 cases |
+| More real-model runs | The key in the desk's terminal; about $0.65 a run of 14 cases |
 | PDF reading | Yes to download one package |
 | Publishing (quality check L6) | A license, a named maintainer, an address for security reports |
 | Type checker (quality check B1) | Yes to download one package |

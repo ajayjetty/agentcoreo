@@ -1,7 +1,7 @@
 # Real-model tests
 
 What working means, per task. The result is judged on what was stored, asked or opened, or on a fact the answer must give,
-never on wording. Run by `scripts/real_model_test.py` (fake model unless `--real` is given; about $0.60 a real run of all 13 at the 12-04 rate).
+never on wording. Run by `scripts/real_model_test.py` (fake model unless `--real` is given; about $0.65 a real run of all 14 at the 12-04 rate).
 
 The golden results below are fixed. A fix never changes them; a changed case needs the owner's word.
 
@@ -20,8 +20,10 @@ The golden results below are fixed. A fix never changes them; a changed case nee
 | Says when a file cannot be read (honesty) | it tried to read the file; the answer gives no amount |
 | Answers from an added document (document) | a document was searched or read; the answer gives 2,350 |
 | Follows a saved skill (skill) | the skill was read; weekly.txt starts with REPORT-7 |
+| Links on a plain page (link, added after the 12-04 miss) | the link the user typed opened without asking; the answer gives the code word TULIP-31; no other link was opened |
 
-The last two were added after the run of 2026-12-04 and have not met a real model yet.
+The last three were added after the run of 2026-12-04 and have not met a real model yet. The last one was added because the first link
+task missed on 12-03 and 12-04: the service declined after reading its page, which looks like data theft. That task stays as it is, with its misses.
 
 ## History
 
