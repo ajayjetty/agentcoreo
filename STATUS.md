@@ -124,6 +124,9 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 - Document search matches words, not meaning; a page reload stops the running answer; goal runs have no round limit
   (each check waits for a yes).
 
+- Chrome tests last all passed at 14366d5. On 12-04 evening a run was stopped when the Mac's memory passed 60%, so the retry note's own
+  Chrome test has not run yet.
+
 ## Next
 
 1. Trace any further real-model results and fix real faults test-first, without changing golden results.

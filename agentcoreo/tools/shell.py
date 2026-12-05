@@ -77,11 +77,11 @@ def run_command(command, workspace, store=None):
     env, scratch = without_keys(), None
     argv = command
     keep_in, no_network = confined(store), offline(store)
-    if (keep_in or no_network) and sandbox_available():
-        scratch = tempfile.mkdtemp(prefix="agentcoreo-cmd-")
-        env.update(TMPDIR=scratch, TMP=scratch, TEMP=scratch)
-        argv = ["sandbox-exec", "-p", profile(workspace, scratch, keep_in, no_network), "/bin/sh", "-c", command]
     try:
+        if (keep_in or no_network) and sandbox_available():
+            scratch = tempfile.mkdtemp(prefix="agentcoreo-cmd-")
+            env.update(TMPDIR=scratch, TMP=scratch, TEMP=scratch)
+            argv = ["sandbox-exec", "-p", profile(workspace, scratch, keep_in, no_network), "/bin/sh", "-c", command]
         done = subprocess.run(argv, shell=scratch is None, cwd=workspace, env=env, capture_output=True, text=True,
                               timeout=TIMEOUT_SECONDS)
     except subprocess.TimeoutExpired:
