@@ -25,7 +25,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && python3 -m agentcoreo --workspace ~/
 
 The first command only when the folder is missing. The second runs every test on a fake model (no network, no cost);
 without `AGENTCOREO_CHROME_TEST=1` the tests that start headless Chrome are skipped. The third starts the app; the
-workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 256 Python and 4 page tests pass.
+workspace folder must exist and may not hold the app or its data. Last full run, 12-04: 258 Python and 4 page tests pass.
 
 ## Done (tags)
 
@@ -124,8 +124,7 @@ cd ~/Desktop/Claude\ Projects/AgentCoreo && nice -n 19 python3 scripts/real_mode
 - Document search matches words, not meaning; a page reload stops the running answer; goal runs have no round limit
   (each check waits for a yes).
 
-- Chrome tests last all passed at 14366d5. On 12-04 evening a run was stopped when the Mac's memory passed 60%, so the retry note's own
-  Chrome test has not run yet.
+- Full run with Chrome, 12-04 23:45, at 0a3729b: 258 Python and 4 page tests pass, the retry note's Chrome test included.
 
 ## Next
 
