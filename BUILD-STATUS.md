@@ -51,7 +51,11 @@ desktop window, schedulers, server mode, real Slack or Telegram send, rewording 
 `cd <worktree> && "$HOME/Desktop/Claude Projects/OpenJetty-work/heavy-slots/run-heavy.sh" b20-tests nice -n 10 ./run-tests.sh`
 (fake model, $0). Current count is the main branch's: 272 Python and 4 page tests.
 
+## Decision (orchestrator, 12-05)
+
+The AgentCoreo product lane builds V14, so only one lane writes AgentCoreo's files. The V14 list above is the plan of
+record. This build is on hold and starts nothing until the orchestrator says so.
+
 ## Needs the owner
 
 - Which of the six V14 items to build, and in what order (default: in the order listed).
-- Whether this build or the product lane builds V14, since the lane is already shipping versions on `main`.
