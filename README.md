@@ -137,3 +137,7 @@ agentcoreo/
   static/          the web page (no build step)
 tests/
 ```
+
+## Contact
+
+Questions, issues or enterprise use: hello@openjetty.ai
