@@ -138,6 +138,17 @@ agentcoreo/
 tests/
 ```
 
+## Learn more
+
+On openjetty.ai, by Ajay Jetty:
+
+- [How AgentCoreo works: architecture, tools, guardrails and results](https://www.openjetty.ai/products/agentcoreo)
+
+Blog posts:
+
+- [How AgentCoreo is built: an AI agent that asks before it acts](https://www.openjetty.ai/blog/how-agentcoreo-is-built)
+- [AgentCoreo: a personal AI agent on your machine that asks first](https://www.openjetty.ai/blog/agentcoreo-a-personal-agent-that-says-no)
+
 ## Contact
 
 Questions, issues or enterprise use: hello@openjetty.ai
